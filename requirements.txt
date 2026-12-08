@@ -1,0 +1,7 @@
+# Python environment used for the published computations (scripts/, model/, tests/)
+numpy==2.5.3
+scipy==1.18.1
+pandas==3.0.5
+simpy==4.1.2
+matplotlib==3.11.2
+pytest

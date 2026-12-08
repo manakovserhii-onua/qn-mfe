@@ -1,18 +1,23 @@
 """Analytical closed queueing-network models of a micro-frontend page load.
 
-Three models are compared (ablation):
-  M1  'seq'  - classic exact MVA, the page is treated as a sequence of all its requests;
+One analytical model (closed QN with a fork-join page graph) solved by three variants
+of mean value analysis (ablation):
+  M1  'seq'  - classic MVA, the page is treated as a sequence of all its requests
+               (approximate for multi-server stations because of Seidmann's approximation);
   M2  'fj'   - MVA + fork-join: page time = sequential part + E[max of branch times];
   M3  'fjs'  - M2 + correction for sibling sub-requests of the same page that meet
                in a shared station (simultaneous arrivals at the fork, and
                time-overlap of siblings later in the branches).
 Multi-server stations use Seidmann's approximation (queueing part d/c,
 delay part d(c-1)/c). Branch time distribution: constant client delay plus a sum
-of exponential residence times (hypoexponential), E[max] computed numerically.
+of exponential residence times (hypoexponential, phase-type representation);
+E[max] by adaptive quadrature. Using the population n-1 state (arrival theorem) is an
+approximation here, because fork-join networks are not product-form.
 """
 import json
 import numpy as np
-from scipy.signal import fftconvolve
+from scipy.integrate import quad
+from scipy.linalg import expm
 
 
 def load(cfg_path, arch='mfe', demand_scale=None):
@@ -42,28 +47,37 @@ def station_demands(m):
     return D
 
 
-def _hypo_max_mean(branches, dt=0.2):
-    """E[max_b (c_b + sum_i Exp(mean_i))] for independent branches."""
+def _branch_cdf(c, ms):
+    """CDF of a branch time: constant delay c plus a sum of exponential stages with means ms.
+    Phase-type (hypoexponential) representation with a bidiagonal generator S and initial
+    vector alpha = (1, 0, ..., 0): F(t) = 1 - alpha exp(S (t - c)) 1 for t >= c.
+    Equal stage rates are handled exactly (no partial fractions)."""
+    lam = [1.0 / mu for mu in ms if mu > 1e-12]
+    if not lam:
+        return lambda t: 1.0 if t >= c else 0.0
+    S = np.diag([-l for l in lam]) + np.diag(lam[:-1], 1)
+    return lambda t: 0.0 if t < c else 1.0 - float(expm(S * (t - c))[0].sum())
+
+
+def _hypo_max_mean(branches, eps=1e-9):
+    """E[max_b (c_b + sum_i Exp(mean_i))] for independent branches.
+    Exact branch CDFs (phase-type) and adaptive quadrature of the survival function of the
+    maximum, int_0^inf (1 - prod_b F_b(t)) dt. Returns (E[max], list of branch means).
+    Note: an earlier version discretised the exponential densities on a 0.2 ms grid; its
+    left-Riemann probability masses summed to more than one, which overstated the branch CDFs
+    and underestimated E[max] (by about 10 ms for the calibrated configuration A)."""
     if not branches:
         return 0.0, []
-    horizon = max(c + 12 * sum(ms) + 10 for c, ms in branches)
-    t = np.arange(0, horizon, dt)
-    cdfs = []
-    for c, ms in branches:
-        pdf = None
-        for mu in ms:
-            if mu <= 1e-9:
-                continue
-            p = np.exp(-t / mu) / mu * dt
-            pdf = p if pdf is None else fftconvolve(pdf, p)[:len(t)]
-        if pdf is None:
-            pdf = np.zeros(len(t)); pdf[0] = 1.0
-        cdf = np.clip(np.cumsum(pdf), 0, 1)
-        shift = int(round(c / dt))
-        cdf = np.concatenate([np.zeros(shift), cdf])[:len(t)]
-        cdfs.append(cdf)
-    F = np.prod(cdfs, axis=0)
-    return float(np.sum(1 - F) * dt), [float(np.sum(1 - f) * dt) for f in cdfs]
+    Fs = [_branch_cdf(c, ms) for c, ms in branches]
+    g = lambda t: 1.0 - float(np.prod([F(t) for F in Fs]))
+    cs = sorted({c for c, _ in branches})
+    pts = cs + [cs[-1] + 4 * max(sum(ms) for _, ms in branches) + 1.0]
+    total = cs[0]                                   # 1 - prod F = 1 before the earliest delay
+    for a, b in zip(pts[:-1], pts[1:]):
+        if b > a:
+            total += quad(g, a, b, epsabs=eps, epsrel=1e-10, limit=200)[0]
+    total += quad(g, pts[-1], np.inf, epsabs=eps, epsrel=1e-10, limit=200)[0]
+    return total, [c + sum(ms) for c, ms in branches]
 
 
 def _first_visit_sibling_wait(m_arr, c, d):
@@ -71,8 +85,16 @@ def _first_visit_sibling_wait(m_arr, c, d):
     return (d / c) * np.mean([max(0, j - c + 1) for j in range(m_arr)])
 
 
-def solve(m, N, model='fjs'):
-    """Returns dict with X (pages/ms), R (ms), U, residences for population 1..N (last)."""
+def solve(m, N, model='fjs', corr=None, sib_part='queue', sib_step='fp'):
+    """Returns dict with X (pages/s), R (ms), U and the series for population 1..N.
+    Internally times are in ms and X in pages/ms. model: 'seq' (M1), 'fj' (M2), 'fjs' (M3).
+    corr (ablation, M3 only): subset of {'w', 's'} - which sibling corrections to apply
+    ('w' - simultaneous first visits, 's' - time-overlap of later visits); default both.
+    sib_part: 'full' - siblings counted by their whole residence time in the station;
+    'queue' - by the queueing part only (Seidmann), consistent with Q~.
+    sib_step: 'lag' - sibling overlap from the step n-1 (s(0) = 0);
+    'fp' - from the current step n (fixed-point iteration, active already at n = 1)."""
+    corr = {'w', 's'} if corr is None else set(corr)
     S = m['servers']; Z = m['Z']; rtt = m['rtt']
     stations = list(S)
     allv = m['seq'] + [v for b in m['br'] for v in b]
@@ -100,37 +122,56 @@ def solve(m, N, model='fjs'):
             continue
         r_seq = [resid(s, d) for s, d in m['seq']]
         T_seq = sum(r_seq) + rtt * m['seq_http']
-        # previous-iteration per-branch residence at each station (for time overlap)
-        prev = hist[-1]['br_res'] if hist else None
-        prevF = hist[-1]['Efork'] if hist else None
-        r_br = []
-        for bi, b in enumerate(m['br']):
-            rb = []
-            for vi, (s, d) in enumerate(b):
-                extra_w = 0.0; extra_q = 0.0
-                if model == 'fjs':
-                    if vi == 0 and len(first.get(s, [])) > 1:
-                        extra_w = _first_visit_sibling_wait(len(first[s]), S[s], d)
-                    elif prev is not None and prevF:
-                        # expected number of siblings found at s (time-overlap estimate)
-                        sib = sum(prev[bj].get(s, 0.0) for bj in range(len(m['br'])) if bj != bi)
-                        extra_q = sib / prevF
-                rb.append(resid(s, d, extra_q) + extra_w)
-            r_br.append(rb)
-        branches = [(rtt * h, rb) for h, rb in zip(m['br_http'], r_br)]
-        Emax, Eb = _hypo_max_mean(branches)
+        def branch_pass(prev, prevF):
+            r_br = []
+            for bi, b in enumerate(m['br']):
+                rb = []
+                for vi, (s, d) in enumerate(b):
+                    extra_w = 0.0; extra_q = 0.0
+                    if model == 'fjs':
+                        if vi == 0 and len(first.get(s, [])) > 1:
+                            if 'w' in corr:
+                                extra_w = _first_visit_sibling_wait(len(first[s]), S[s], d)
+                        elif prev is not None and prevF and 's' in corr:
+                            # expected number of siblings found at s (time-overlap estimate)
+                            key = 1 if sib_part == 'queue' else 0
+                            sib = sum(prev[bj].get(s, (0.0, 0.0))[key] for bj in range(len(m['br'])) if bj != bi)
+                            extra_q = sib / prevF
+                    rb.append(resid(s, d, extra_q) + extra_w)
+                r_br.append(rb)
+            branches = [(rtt * h, rb) for h, rb in zip(m['br_http'], r_br)]
+            Emax, Eb = _hypo_max_mean(branches)
+            br_res = []
+            for b, rb in zip(m['br'], r_br):
+                acc = {}
+                for (s, d), rv in zip(b, rb):
+                    full, qq = acc.get(s, (0.0, 0.0))
+                    acc[s] = (full + rv, qq + rv - d * (S[s] - 1) / S[s])
+                br_res.append(acc)
+            return r_br, Emax, Eb, br_res
+
+        if sib_step == 'fp' and model == 'fjs' and 's' in corr:
+            # sibling overlap within the same page: fixed point at the current population
+            prev, prevF = (hist[-1]['br_res'], hist[-1]['Efork']) if hist else (None, None)
+            r_br, Emax, Eb, br_res = branch_pass(prev, prevF)
+            for _ in range(100):
+                r_new, E_new, Eb, br_res_new = branch_pass(br_res, Emax)
+                done = abs(E_new - Emax) < 1e-7
+                r_br, Emax, br_res = r_new, E_new, br_res_new
+                if done:
+                    break
+        else:
+            # initial condition s(0) = 0: no sibling-overlap correction at n = 1
+            prev, prevF = (hist[-1]['br_res'], hist[-1]['Efork']) if hist else (None, None)
+            r_br, Emax, Eb, br_res = branch_pass(prev, prevF)
         R = T_seq + Emax
         X = n / (Z + R)
         newQ = {k: 0.0 for k in stations}
         for (s, d), rv in zip(m['seq'], r_seq):
             newQ[s] += X * (rv - d * (S[s] - 1) / S[s])
-        br_res = []
         for b, rb in zip(m['br'], r_br):
-            acc = {}
             for (s, d), rv in zip(b, rb):
                 newQ[s] += X * (rv - d * (S[s] - 1) / S[s])
-                acc[s] = acc.get(s, 0.0) + rv
-            br_res.append(acc)
         Qq = newQ
         hist.append(dict(n=n, X=X, R=R, T_seq=T_seq, Efork=Emax, Eb=Eb, br_res=br_res))
     last = hist[-1]
