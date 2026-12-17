@@ -6,8 +6,10 @@ of mean value analysis (ablation):
                (approximate for multi-server stations because of Seidmann's approximation);
   M2  'fj'   - MVA + fork-join: page time = sequential part + E[max of branch times];
   M3  'fjs'  - M2 + correction for sibling sub-requests of the same page that meet
-               in a shared station (simultaneous arrivals at the fork, and
-               time-overlap of siblings later in the branches).
+               in a shared station: w - simultaneous first visits (FCFS in the order the
+               requests are sent: the j-th of them waits for max(0, j - c + 1) departures);
+               s - time-overlap of siblings later in the branches (fixed point at the current
+               population; contraction condition in scripts/convergence.py).
 Multi-server stations use Seidmann's approximation (queueing part d/c,
 delay part d(c-1)/c). Branch time distribution: constant client delay plus a sum
 of exponential residence times (hypoexponential, phase-type representation);
@@ -85,7 +87,7 @@ def _first_visit_sibling_wait(m_arr, c, d):
     return (d / c) * np.mean([max(0, j - c + 1) for j in range(m_arr)])
 
 
-def solve(m, N, model='fjs', corr=None, sib_part='queue', sib_step='fp'):
+def solve(m, N, model='fjs', corr=None, sib_part='queue', sib_step='fp', sib_excl='none', phases='one', trace=None, w_mode='order'):
     """Returns dict with X (pages/s), R (ms), U and the series for population 1..N.
     Internally times are in ms and X in pages/ms. model: 'seq' (M1), 'fj' (M2), 'fjs' (M3).
     corr (ablation, M3 only): subset of {'w', 's'} - which sibling corrections to apply
@@ -93,7 +95,12 @@ def solve(m, N, model='fjs', corr=None, sib_part='queue', sib_step='fp'):
     sib_part: 'full' - siblings counted by their whole residence time in the station;
     'queue' - by the queueing part only (Seidmann), consistent with Q~.
     sib_step: 'lag' - sibling overlap from the step n-1 (s(0) = 0);
-    'fp' - from the current step n (fixed-point iteration, active already at n = 1)."""
+    'fp' - from the current step n (fixed-point iteration, active already at n = 1).
+    w_mode: 'order' - FCFS, simultaneous first requests arrive in the branch order (as on the
+    testbed and in the simulators); 'mean' - wait averaged over the arrival positions
+    (random order of simultaneous arrivals). sib_excl, phases: options of the sensitivity study
+    (excluding first visits from s; residence time as service + waiting phases).
+    trace: list to collect (n, |change of E[max]|) of the fixed-point iterations."""
     corr = {'w', 's'} if corr is None else set(corr)
     S = m['servers']; Z = m['Z']; rtt = m['rtt']
     stations = list(S)
@@ -131,7 +138,13 @@ def solve(m, N, model='fjs', corr=None, sib_part='queue', sib_step='fp'):
                     if model == 'fjs':
                         if vi == 0 and len(first.get(s, [])) > 1:
                             if 'w' in corr:
-                                extra_w = _first_visit_sibling_wait(len(first[s]), S[s], d)
+                                if w_mode == 'order':
+                                    # FCFS, simultaneous requests arrive in the fixed branch order:
+                                    # the j-th of them (j = 0, 1, ...) waits for max(0, j - c + 1) departures
+                                    j = [bb for bb, bbr in enumerate(m['br']) if bbr and bbr[0][0] == s].index(bi)
+                                    extra_w = (d / S[s]) * max(0, j - S[s] + 1)
+                                else:
+                                    extra_w = _first_visit_sibling_wait(len(first[s]), S[s], d)
                         elif prev is not None and prevF and 's' in corr:
                             # expected number of siblings found at s (time-overlap estimate)
                             key = 1 if sib_part == 'queue' else 0
@@ -139,12 +152,22 @@ def solve(m, N, model='fjs', corr=None, sib_part='queue', sib_step='fp'):
                             extra_q = sib / prevF
                     rb.append(resid(s, d, extra_q) + extra_w)
                 r_br.append(rb)
-            branches = [(rtt * h, rb) for h, rb in zip(m['br_http'], r_br)]
+            if phases == 'two':
+                # residence = service time Exp(d) + waiting time Exp(r - d) (FCFS: service is not
+                # affected by the queue; only the waiting part is approximated by an exponential)
+                branches = [(rtt * h, [x for (s_, d_), rv in zip(b, rb) for x in (d_, rv - d_)])
+                            for h, b, rb in zip(m['br_http'], m['br'], r_br)]
+            else:
+                branches = [(rtt * h, rb) for h, rb in zip(m['br_http'], r_br)]
             Emax, Eb = _hypo_max_mean(branches)
             br_res = []
             for b, rb in zip(m['br'], r_br):
                 acc = {}
-                for (s, d), rv in zip(b, rb):
+                for vi, ((s, d), rv) in enumerate(zip(b, rb)):
+                    if sib_excl == 'first' and vi == 0 and len(first.get(s, [])) > 1:
+                        continue                    # synchronised first visits are covered by w
+                    if sib_excl == 'w' and vi == 0 and len(first.get(s, [])) > 1 and 'w' in corr:
+                        rv = rv - _first_visit_sibling_wait(len(first[s]), S[s], d)
                     full, qq = acc.get(s, (0.0, 0.0))
                     acc[s] = (full + rv, qq + rv - d * (S[s] - 1) / S[s])
                 br_res.append(acc)
@@ -157,6 +180,8 @@ def solve(m, N, model='fjs', corr=None, sib_part='queue', sib_step='fp'):
             for _ in range(100):
                 r_new, E_new, Eb, br_res_new = branch_pass(br_res, Emax)
                 done = abs(E_new - Emax) < 1e-7
+                if trace is not None:
+                    trace.append((n, abs(E_new - Emax)))
                 r_br, Emax, br_res = r_new, E_new, br_res_new
                 if done:
                     break
@@ -178,7 +203,8 @@ def solve(m, N, model='fjs', corr=None, sib_part='queue', sib_step='fp'):
     U = {k: last['X'] * D[k] / S[k] for k in stations}
     return dict(N=N, X=last['X'] * 1000, R=last['R'], U=U,
                 branch_means=last.get('Eb'), fork=last.get('Efork'), seq=last.get('T_seq'),
-                series={h['n']: (h['X'] * 1000, h['R']) for h in hist})
+                series={h['n']: (h['X'] * 1000, h['R']) for h in hist},
+                detail={h['n']: dict(T_seq=h.get('T_seq'), Efork=h.get('Efork'), Eb=h.get('Eb')) for h in hist})
 
 
 def bounds(m):

@@ -2,17 +2,24 @@
   W1  micro-frontend vs monolithic SPA, response time vs population N;
   W2  sensitivity of the page response time to client network delay tau;
   W3  scaling out the bottleneck service (variant B) - capacity and N*.
+Simulation checks: model/fjsim.c (three runs of 5e7 ms, simultaneous requests in the branch order).
 Usage: python3 scripts/whatif.py  (after scripts/analyze.py, uses results/calibration.json)"""
 import copy, json, os, sys
 import numpy as np
 import pandas as pd
 sys.path.insert(0, 'model')
 import qnmodel as qm
-import sim as qs
+import fjsim
 
 scale = json.load(open('results/calibration.json'))['scale']
-REUSE = os.environ.get('REUSE_SIM') == '1'   # keep the simulation checks already computed
-old_rtt = pd.read_csv('results/whatif_rtt.csv') if REUSE else None
+SEEDS = (21, 22, 23)
+
+
+def sim(path, N, arch):
+    r = [fjsim.simulate(path, N, arch, T=5e7, warm=1e6, seed=k, demand_scale=scale) for k in SEEDS]
+    return np.mean([x['X'] for x in r]), np.mean([x['R'] for x in r])
+
+
 out = {}
 
 # W1: architectures vs N
@@ -35,23 +42,19 @@ for rtt in (0, 10, 20, 40, 60, 80, 100, 150):
 w2 = pd.DataFrame(rows)
 # simulation check at three RTT values
 cfg = json.load(open('config/system.json'))
-for rtt in ((20, 80, 150) if not REUSE else ()):
+for rtt in (20, 80, 150):
     cfg2 = copy.deepcopy(cfg); cfg2['client_rtt_ms'] = rtt
     p = f'/tmp/cfg_rtt{rtt}.json'; json.dump(cfg2, open(p, 'w'))
     for arch in ('mfe', 'mono'):
-        s = np.mean([qs.simulate(p, 30, arch, T=1_200_000, warm=100_000, seed=k, demand_scale=scale)['R'] for k in (1, 2)])
-        w2.loc[(w2.arch == arch) & (w2.rtt == rtt), 'R_sim'] = s
-if REUSE:
-    w2 = w2.merge(old_rtt[['arch', 'rtt', 'R_sim']], on=['arch', 'rtt'], how='left')
+        w2.loc[(w2.arch == arch) & (w2.rtt == rtt), 'R_sim'] = sim(p, 30, arch)[1]
 w2.to_csv('results/whatif_rtt.csv', index=False)
 
 # W1b: simulation check of the monolith after scaling out the bottleneck (config B)
 rows = []
-for N in ((50, 90, 110, 140) if not REUSE else ()):
-    r = [qs.simulate('config/system_B_scaled.json', N, 'mono', T=1_200_000, warm=100_000, seed=k, demand_scale=scale) for k in (1, 2)]
-    rows.append(dict(N=N, X=np.mean([x['X'] for x in r]), R=np.mean([x['R'] for x in r])))
-if rows:
-    pd.DataFrame(rows).to_csv('results/whatif_monoB_sim.csv', index=False)
+for N in (50, 90, 110, 140):
+    X, R = sim('config/system_B_scaled.json', N, 'mono')
+    rows.append(dict(N=N, X=X, R=R))
+pd.DataFrame(rows).to_csv('results/whatif_monoB_sim.csv', index=False)
 
 # W3: bounds
 for tag, path in (('A', 'config/system.json'), ('B', 'config/system_B_scaled.json')):

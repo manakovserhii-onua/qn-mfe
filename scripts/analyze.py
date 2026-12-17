@@ -1,14 +1,14 @@
 """Aggregates the measurement campaign, calibrates the models and compares
 testbed <-> analytical models (M1 seq, M2 fj, M3 fjs) <-> simulation.
-Usage: python3 scripts/analyze.py   (from the repository root)
-       REUSE_SIM=1 python3 scripts/analyze.py   - reuse the simulation results already in
-       results/predictions.csv (the simulation does not depend on the analytical method)"""
+The simulation reference is the precise simulation of the same network (model/fjsim.c,
+three runs of 2e8 ms per level, simultaneous requests in the branch order), produced by
+  python3 scripts/sim_precise.py A 0 ; python3 scripts/sim_precise.py B 0
+Usage: python3 scripts/analyze.py   (from the repository root)"""
 import glob, json, os, re, sys, time
 import numpy as np
 import pandas as pd
 sys.path.insert(0, 'model')
 import qnmodel as qm
-import sim as qs
 
 CFG = {'A': 'config/system.json', 'B': 'config/system_B_scaled.json'}
 os.makedirs('results', exist_ok=True)
@@ -36,8 +36,6 @@ scale = {k: Dcal[k] / base[k] for k in stations}
 json.dump(dict(D_config=base, D_calibrated=Dcal, scale=scale), open('results/calibration.json', 'w'), indent=1)
 
 # ---------- 3. predictions ---------------------------------------------------
-REUSE = os.environ.get('REUSE_SIM') == '1' and os.path.exists('results/predictions.csv')
-old_sim = pd.read_csv('results/predictions.csv').query("model == 'sim'") if REUSE else None
 pred = []
 timing = {}
 for tag, path in CFG.items():
@@ -49,13 +47,11 @@ for tag, path in CFG.items():
         timing[f'{tag}_{model}'] = round(time.perf_counter() - t0, 3)
         for N in Ns:
             pred.append(dict(cfg=tag, N=N, model=model, X=ser[N][0], R=ser[N][1]))
-    if REUSE:
-        pred += old_sim[old_sim.cfg == tag].to_dict('records')
-        continue
+    sp = pd.read_csv(f'results/sim_precise_{tag}_o0.csv')
     for N in Ns:
-        sims = [qs.simulate(path, N, T=1_200_000, warm=100_000, seed=s, demand_scale=scale) for s in (1, 2, 3)]
-        pred.append(dict(cfg=tag, N=N, model='sim', X=np.mean([s['X'] for s in sims]),
-                         R=np.mean([s['R'] for s in sims]), R_sd=np.std([s['R'] for s in sims])))
+        g = sp[sp.N == N]
+        pred.append(dict(cfg=tag, N=N, model='sim', X=g.X.mean(), R=g.R.mean(), R_sd=g.R.std(ddof=1),
+                         R_ci95=4.303 * g.R.std(ddof=1) / np.sqrt(len(g))))
 pred = pd.DataFrame(pred)
 pred.to_csv('results/predictions.csv', index=False)
 

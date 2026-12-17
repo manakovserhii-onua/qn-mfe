@@ -11,7 +11,7 @@ L = sys.argv[1] if len(sys.argv) > 1 else 'uk'
 T = {
  'uk': dict(N='Кількість користувачів N', R='Час відгуку сторінки R, мс', X='Пропускна здатність X, сторінок/с',
             meas='Стенд (вимірювання)', seq='M1: класичний MVA', fj='M2: MVA з fork-join',
-            fjs='M3: запропонований метод', sim='Імітаційна модель (SimPy)', sim_s='імітаційна модель',
+            fjs='M3: запропонований метод', sim='Імітаційна модель', sim_s='імітаційна модель',
             A='а) базова конфігурація', B='б) масштабоване вузьке місце', U='Завантаження U',
             mfe='Мікрофронтенди', mono='Монолітний клієнт', rtt='Мережна затримка клієнта τ, мс',
             w1='а) X(N) після масштабування вузького місця', w2='б) R(τ) за N = 30', mon_meas='стенд',
@@ -20,7 +20,7 @@ T = {
                     electives='Вибіркові', db='СКБД')),
  'en': dict(N='Number of users N', R='Page response time R, ms', X='Throughput X, pages/s',
             meas='Testbed (measured)', seq='M1: classic MVA', fj='M2: MVA with fork-join',
-            fjs='M3: proposed method', sim='Simulation model (SimPy)', sim_s='simulation model',
+            fjs='M3: proposed method', sim='Simulation model', sim_s='simulation model',
             A='a) baseline configuration', B='b) scaled-out bottleneck', U='Utilization U',
             mfe='Micro-frontends', mono='Monolithic client', rtt='Client network delay τ, ms',
             w1='a) X(N) after scaling out the bottleneck', w2='b) R(τ) at N = 30', mon_meas='testbed',
