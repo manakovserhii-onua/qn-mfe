@@ -1,0 +1,19 @@
+Per run, bottleneck "electives" (configuration A):
+  N=110 rep=1  X= 34.35  U=0.9973  D=29.03 ms  (calibrated 27.58)  limit 1/D=34.44 pages/s
+  N=110 rep=2  X= 35.25  U=0.9976  D=28.30 ms  (calibrated 27.58)  limit 1/D=35.34 pages/s
+  N=110 rep=3  X= 35.32  U=0.9972  D=28.24 ms  (calibrated 27.58)  limit 1/D=35.41 pages/s
+  N=140 rep=1  X= 37.67  U=0.9973  D=26.48 ms  (calibrated 27.58)  limit 1/D=37.77 pages/s
+  N=140 rep=2  X= 37.88  U=0.9967  D=26.31 ms  (calibrated 27.58)  limit 1/D=38.01 pages/s
+  N=140 rep=3  X= 35.03  U=0.9973  D=28.47 ms  (calibrated 27.58)  limit 1/D=35.13 pages/s
+  N= 90 rep=1  X= 34.73  U=0.9698  D=27.92 ms  (calibrated 27.58)  limit 1/D=35.82 pages/s
+  N= 90 rep=2  X= 35.67  U=0.9829  D=27.56 ms  (calibrated 27.58)  limit 1/D=36.29 pages/s
+  N= 90 rep=3  X= 34.52  U=0.9466  D=27.42 ms  (calibrated 27.58)  limit 1/D=36.46 pages/s
+
+Method M3 with demands measured in the same runs:
+cfg   N  X_meas  R_meas  X_M3    R_M3    eR
+  A  90   34.97  585.85 35.00  571.14 -2.51
+  A 110   34.97 1165.43 35.06 1137.79 -2.37
+  A 140   36.86 1834.62 36.93 1791.46 -2.35
+  B  90   38.11  382.64 38.11  361.28 -5.58
+  B 110   42.52  597.47 42.67  577.82 -3.29
+  B 140   42.28 1336.70 42.58 1287.61 -3.67

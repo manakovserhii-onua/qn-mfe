@@ -63,7 +63,9 @@ for tag, path in (('A', 'config/system.json'), ('B', 'config/system_B_scaled.jso
         D = qm.station_demands(m); S = m['servers']
         Dmax = max(D[k] / S[k] for k in D)
         R1 = qm.solve(m, 1, 'fjs')['R']
+        Rmin = qm.solve(m, 1, 'fj')['R']      # no queueing, no contention: strict lower bound of R(N)
         out[f'{tag}_{arch}'] = dict(Xmax=1000 / Dmax, bottleneck=max(D, key=lambda k: D[k] / S[k]),
-                                    R1=R1, Nstar=(R1 + m['Z']) / Dmax)
+                                    R1=R1, Rmin=Rmin, Nstar=(Rmin + m['Z']) / Dmax,
+                                    Nstar_R1=(R1 + m['Z']) / Dmax)
 json.dump(out, open('results/whatif_bounds.json', 'w'), indent=1)
 print(json.dumps(out, indent=1)); print(w2.round(1))

@@ -24,12 +24,15 @@ VAR = {
     'M2+s':          lambda m, N: qm.solve(m, N, 'fjs', corr={'s'}),
     'M3':            lambda m, N: qm.solve(m, N, 'fjs', w_mode='order'),
     'M3 (w averaged)': lambda m, N: qm.solve(m, N, 'fjs', w_mode='mean'),
+    'M3 (fixed point)': lambda m, N: qm.solve(m, N, 'fjs', w_mode='order', sib_step='fp'),
+    'M2 (FCFS)':     lambda m, N: qm.solve(m, N, 'fj', disc='fcfs'),
+    'M3 (FCFS)':     lambda m, N: qm.solve(m, N, 'fjs', w_mode='order', disc='fcfs'),
     'HT':            lambda m, N: an.solve_ht(m, N, emax='exp'),
     'HT + PH E[max]': lambda m, N: an.solve_ht(m, N, emax='ph'),
     'MMT':           lambda m, N: an.solve_mmt(m, N, emax='exp'),
     'MMT + PH E[max]': lambda m, N: an.solve_mmt(m, N, emax='ph'),
 }
-SERIES = {'M1', 'M2', 'M2+w', 'M2+s', 'M3', 'M3 (w averaged)'}   # recursive in N: one call gives all N
+SERIES = {'M1', 'M2', 'M2+w', 'M2+s', 'M3', 'M3 (w averaged)', 'M3 (fixed point)', 'M2 (FCFS)', 'M3 (FCFS)'}   # recursive in N: one call gives all N
 
 rows, timing, decomp = [], [], []
 for tag, path in CFG.items():

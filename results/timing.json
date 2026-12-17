@@ -1,10 +1,10 @@
 {
  "seconds_per_solve_N1_to_Nmax": {
   "A_seq": 0.002,
-  "A_fj": 1.852,
-  "A_fjs": 10.64,
+  "A_fj": 1.706,
+  "A_fjs": 3.334,
   "B_seq": 0.002,
-  "B_fj": 1.414,
-  "B_fjs": 9.113
+  "B_fj": 1.343,
+  "B_fjs": 2.68
  }
 }

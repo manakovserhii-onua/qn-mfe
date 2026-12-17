@@ -72,6 +72,10 @@ simR = pred[pred.model == 'sim'].set_index(['cfg', 'N']).R
 pred_a = pred[pred.model != 'sim'].copy()
 pred_a['eR_sim'] = [abs(r.R - simR[(r.cfg, r.N)]) / simR[(r.cfg, r.N)] * 100 for r in pred_a.itertuples()]
 mape['eR_vs_sim'] = pred_a.groupby(['cfg', 'model']).eR_sim.mean().round(2)
+# errors without the calibration point (variant A at its lowest load)
+nocal = cmp[~((cmp.cfg == 'A') & (cmp.N == raw[raw.cfg == 'A'].N.min()))]
+mape['eR_nocal'] = nocal.groupby(['cfg', 'model']).eR.mean().round(2)
+mape['eX_nocal'] = nocal.groupby(['cfg', 'model']).eX.mean().round(2)
 mape.to_csv('results/mape.csv')
 json.dump(dict(seconds_per_solve_N1_to_Nmax=timing), open('results/timing.json', 'w'), indent=1)
 print('calibration scale:', {k: round(v, 3) for k, v in scale.items()})

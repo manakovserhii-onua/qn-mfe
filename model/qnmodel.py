@@ -87,7 +87,7 @@ def _first_visit_sibling_wait(m_arr, c, d):
     return (d / c) * np.mean([max(0, j - c + 1) for j in range(m_arr)])
 
 
-def solve(m, N, model='fjs', corr=None, sib_part='queue', sib_step='fp', sib_excl='none', phases='one', trace=None, w_mode='order'):
+def solve(m, N, model='fjs', corr=None, sib_part='queue', sib_step='explicit', sib_excl='none', phases='one', trace=None, w_mode='order', disc='ps'):
     """Returns dict with X (pages/s), R (ms), U and the series for population 1..N.
     Internally times are in ms and X in pages/ms. model: 'seq' (M1), 'fj' (M2), 'fjs' (M3).
     corr (ablation, M3 only): subset of {'w', 's'} - which sibling corrections to apply
@@ -100,7 +100,10 @@ def solve(m, N, model='fjs', corr=None, sib_part='queue', sib_step='fp', sib_exc
     testbed and in the simulators); 'mean' - wait averaged over the arrival positions
     (random order of simultaneous arrivals). sib_excl, phases: options of the sensitivity study
     (excluding first visits from s; residence time as service + waiting phases).
-    trace: list to collect (n, |change of E[max]|) of the fixed-point iterations."""
+    trace: list to collect (n, |change of E[max]|) of the fixed-point iterations.
+    disc: 'ps' - waiting d/c * Q~ (Seidmann form of MVA); 'fcfs' - waiting (1/c) * sum_u d_u Q~_u
+    (work of the requests found in the queueing part, O. Ye. Chepurna's variant (2')).
+    sib_step 'explicit': sibling occupancy from the M2 solution of the same step, no iteration."""
     corr = {'w', 's'} if corr is None else set(corr)
     S = m['servers']; Z = m['Z']; rtt = m['rtt']
     stations = list(S)
@@ -112,10 +115,13 @@ def solve(m, N, model='fjs', corr=None, sib_part='queue', sib_step='fp', sib_exc
         if b:
             first.setdefault(b[0][0], []).append(b[0][1])
     Qq = {k: 0.0 for k in stations}       # queueing-part population (Seidmann)
+    Wq = {k: 0.0 for k in stations}       # queueing-part work sum_u d_u Q~_u (FCFS)
     hist = []
     for n in range(1, N + 1):
         def resid(s, d, extra=0.0):
             c = S[s]
+            if disc == 'fcfs':
+                return d + (Wq[s] + extra) / c
             return d + (d / c) * (Qq[s] + extra)
         if model == 'seq':
             r = [resid(s, d) for s, d in allv]
@@ -125,6 +131,9 @@ def solve(m, N, model='fjs', corr=None, sib_part='queue', sib_step='fp', sib_exc
             for (s, d), rv in zip(allv, r):
                 newQ[s] += X * (rv - d * (S[s] - 1) / S[s])
             Qq = newQ
+            Wq = {k: 0.0 for k in stations}
+            for (s, d), rv in zip(allv, r):
+                Wq[s] += d * X * (rv - d * (S[s] - 1) / S[s])
             hist.append(dict(n=n, X=X, R=R))
             continue
         r_seq = [resid(s, d) for s, d in m['seq']]
@@ -169,11 +178,17 @@ def solve(m, N, model='fjs', corr=None, sib_part='queue', sib_step='fp', sib_exc
                     if sib_excl == 'w' and vi == 0 and len(first.get(s, [])) > 1 and 'w' in corr:
                         rv = rv - _first_visit_sibling_wait(len(first[s]), S[s], d)
                     full, qq = acc.get(s, (0.0, 0.0))
-                    acc[s] = (full + rv, qq + rv - d * (S[s] - 1) / S[s])
+                    wgt = d if disc == 'fcfs' else 1.0
+                    acc[s] = (full + wgt * rv, qq + wgt * (rv - d * (S[s] - 1) / S[s]))
                 br_res.append(acc)
             return r_br, Emax, Eb, br_res
 
-        if sib_step == 'fp' and model == 'fjs' and 's' in corr:
+        if sib_step == 'explicit' and model == 'fjs':
+            saved = corr; corr = set()
+            r0, E0, Eb0, br0 = branch_pass(None, None)
+            corr = saved
+            r_br, Emax, Eb, br_res = branch_pass(br0, E0)
+        elif sib_step == 'fp' and model == 'fjs' and 's' in corr:
             # sibling overlap within the same page: fixed point at the current population
             prev, prevF = (hist[-1]['br_res'], hist[-1]['Efork']) if hist else (None, None)
             r_br, Emax, Eb, br_res = branch_pass(prev, prevF)
@@ -198,6 +213,12 @@ def solve(m, N, model='fjs', corr=None, sib_part='queue', sib_step='fp', sib_exc
             for (s, d), rv in zip(b, rb):
                 newQ[s] += X * (rv - d * (S[s] - 1) / S[s])
         Qq = newQ
+        Wq = {k: 0.0 for k in stations}
+        for (s, d), rv in zip(m['seq'], r_seq):
+            Wq[s] += d * X * (rv - d * (S[s] - 1) / S[s])
+        for b, rb in zip(m['br'], r_br):
+            for (s, d), rv in zip(b, rb):
+                Wq[s] += d * X * (rv - d * (S[s] - 1) / S[s])
         hist.append(dict(n=n, X=X, R=R, T_seq=T_seq, Efork=Emax, Eb=Eb, br_res=br_res))
     last = hist[-1]
     U = {k: last['X'] * D[k] / S[k] for k in stations}

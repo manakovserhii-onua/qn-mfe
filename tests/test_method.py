@@ -33,7 +33,7 @@ def test_fixed_point_contraction():
     cal = json.load(open(os.path.join(root, 'results', 'calibration.json')))['scale']
     m = qm.load(os.path.join(root, 'config', 'system_B_scaled.json'), demand_scale=cal)
     tr = []
-    qm.solve(m, 140, 'fjs', trace=tr)
+    qm.solve(m, 140, 'fjs', trace=tr, sib_step='fp')
     steps = {}
     for n, x in tr:
         steps.setdefault(n, []).append(x)
@@ -58,3 +58,17 @@ def test_first_visit_wait_fcfs_order():
     r = qm.solve(m, 1, 'fjs', corr={'w'})
     assert r['branch_means'][:2] == [4.0, 4.0]
     assert abs(r['branch_means'][2] - 6.0) < 1e-12
+
+
+def test_explicit_sibling_correction_close_to_fixed_point():
+    # explicit form (default): sibling occupancy from the M2 solution of the same step, no iterations;
+    # it must stay close to the fixed point of the iterative form
+    root = os.path.join(HERE, '..')
+    cal = json.load(open(os.path.join(root, 'results', 'calibration.json')))['scale']
+    m = qm.load(os.path.join(root, 'config', 'system_B_scaled.json'), demand_scale=cal)
+    tr = []
+    a = qm.solve(m, 140, 'fjs', trace=tr)
+    b = qm.solve(m, 140, 'fjs', sib_step='fp')
+    assert tr == []
+    for N in (1, 50, 110, 140):
+        assert abs(a['series'][N][1] / b['series'][N][1] - 1) < 0.01

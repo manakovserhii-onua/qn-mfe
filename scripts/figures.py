@@ -12,18 +12,18 @@ T = {
  'uk': dict(N='Кількість користувачів N', R='Час відгуку сторінки R, мс', X='Пропускна здатність X, сторінок/с',
             meas='Стенд (вимірювання)', seq='M1: класичний MVA', fj='M2: MVA з fork-join',
             fjs='M3: запропонований метод', sim='Імітаційна модель', sim_s='імітаційна модель',
-            A='а) базова конфігурація', B='б) масштабоване вузьке місце', U='Завантаження U',
+            A='а – базова конфігурація', B='б – масштабоване вузьке місце', U='Завантаження U',
             mfe='Мікрофронтенди', mono='Монолітний клієнт', rtt='Мережна затримка клієнта τ, мс',
-            w1='а) X(N) після масштабування вузького місця', w2='б) R(τ) за N = 30', mon_meas='стенд',
+            w1='а – X(N) після масштабування вузького місця', w2='б – R(τ) за N = 30', mon_meas='стенд',
             ms='мс', think='Користувачі\n(обдумування Z,\nзатримка τ)', fork='розгалуження', join='злиття',
             st=dict(edge='Edge', gateway='Шлюз', profile='Профіль', schedule='Розклад', grades='Успішність',
                     electives='Вибіркові', db='СКБД')),
  'en': dict(N='Number of users N', R='Page response time R, ms', X='Throughput X, pages/s',
             meas='Testbed (measured)', seq='M1: classic MVA', fj='M2: MVA with fork-join',
             fjs='M3: proposed method', sim='Simulation model', sim_s='simulation model',
-            A='a) baseline configuration', B='b) scaled-out bottleneck', U='Utilization U',
+            A='a – baseline configuration', B='b – scaled-out bottleneck', U='Utilization U',
             mfe='Micro-frontends', mono='Monolithic client', rtt='Client network delay τ, ms',
-            w1='a) X(N) after scaling out the bottleneck', w2='b) R(τ) at N = 30', mon_meas='testbed',
+            w1='a – X(N) after scaling out the bottleneck', w2='b – R(τ) at N = 30', mon_meas='testbed',
             ms='ms', think='Users\n(think time Z,\ndelay τ)', fork='fork', join='join',
             st=dict(edge='Edge', gateway='Gateway', profile='Profile', schedule='Schedule', grades='Grades',
                     electives='Electives', db='DBMS')),
@@ -36,7 +36,7 @@ CM = 1 / 2.54
 
 
 def sub(ax, text):
-    """Subfigure label (а), (б) placed under the axes, below the x-axis title."""
+    """Subfigure label а, б (no brackets, RIU style) placed under the axes, below the x-axis title."""
     ax.annotate(text, xy=(0.5, 0), xycoords='axes fraction', xytext=(0, -32), textcoords='offset points',
                 ha='center', va='top', fontsize=9)
 
@@ -74,7 +74,7 @@ for tag, mk in (('A', 'o'), ('B', 's')):
     axs[0].errorbar(mm.N, mm.X, yerr=mm.Xs, fmt=mk, mfc='white', mec='black', ecolor='black', ms=4,
                     capsize=2, label=f"{T['mon_meas']} ({tag})")
 axs[0].set_xlabel(T['N']); axs[0].set_ylabel(T['X']); axs[0].legend(loc='lower right'); axs[0].grid(alpha=0.3, lw=0.4)
-sub(axs[0], T['A'][:3] + ('пропускна здатність' if L == 'uk' else 'throughput'))
+sub(axs[0], T['A'][:4] + ('пропускна здатність' if L == 'uk' else 'throughput'))
 ua = raw[raw.cfg == 'A'].groupby('N').mean(numeric_only=True)
 grays = ['0.0', '0.25', '0.45', '0.6', '0.75', '0.3', '0.5']
 mks = ['o', 's', '^', 'v', 'D', 'x', '+']
@@ -82,7 +82,7 @@ for i, st in enumerate(['electives', 'edge', 'grades', 'db', 'schedule', 'gatewa
     axs[1].plot(ua.index, ua['U_' + st], marker=mks[i], color=grays[i], ms=3.5, mfc='white', label=T['st'][st])
 axs[1].set_xlabel(T['N']); axs[1].set_ylabel(T['U']); axs[1].set_ylim(0, 1.32); axs[1].set_yticks([0, 0.2, 0.4, 0.6, 0.8, 1.0]); axs[1].legend(ncol=4, loc='upper center', fontsize=6.5, columnspacing=0.8, handlelength=1.6)
 axs[1].grid(alpha=0.3, lw=0.4)
-sub(axs[1], 'б) завантаження станцій (конфігурація A)' if L == 'uk' else 'b) station utilization (config. A)')
+sub(axs[1], 'б – завантаження станцій (конфігурація A)' if L == 'uk' else 'b – station utilization (config. A)')
 save(fig, 'fig3_X_U')
 
 # Fig. 4 - what-if

@@ -40,7 +40,7 @@ python3 scripts/analyze.py
 python3 scripts/whatif.py
 python3 scripts/ablation.py          # внесок поправок M3, зокрема за N = 1
 python3 scripts/compare_methods.py   # аналоги H-T і MMT, розклад похибки
-python3 scripts/convergence.py
+python3 scripts/convergence.py      # лише для неявної форми (sib_step='fp')
 python3 scripts/realized_demand.py
 python3 scripts/figures.py uk; python3 scripts/figures.py en
 python3 -m pytest -q tests
@@ -80,3 +80,11 @@ python3 -m pytest -q tests
 - Розклад похибки E[max] (`results/fork_decomposition.csv`): кореляція тривалостей гілок зростає з навантаженням (до 0,36 в A і 0,90 в B); припущення про незалежність завищує E[max] на 0,1-3,2 % (A) і до 16,7 % (B). Похибка розподілів гілок M3 – до 0,6-0,8 % за N ≤ 50-70.
 - Достатня умова збіжності ітерацій для s (`scripts/convergence.py`).
 - Порівняння з методами-аналогами H-T і MMT (`model/analogs.py`, `scripts/compare_methods.py`); реалізацію H-T звірено з бібліотекою LINE (розбіжність ≤ 1,3 % на мережах з одноканальними станціями).
+
+## Зміни 17.12.2026, друга частина (зведення з ревізією О. Є. Чепурної)
+
+- Поправка s за замовчуванням обчислюється явно (`sib_step='explicit'`): зайнятість сестринських запитів береться з розв'язку M2 того самого кроку, ітерацій немає. Попередня неявна форма доступна як `sib_step='fp'` (MAPE відносно імітаційної моделі 0,63/0,92 % проти 0,60/0,84 % для явної).
+- Опція `disc='fcfs'` – форма очікування за роботою заявок у черзі (FCFS з різними часами обслуговування візитів) замість форми Зайдмана d/c·Q; порівняння – у `results/compare_summary.csv` (рядки `M2 (FCFS)`, `M3 (FCFS)`) і `scripts/chep_variants.py`.
+- Строга нижня межа часу відгуку R_min (M2 за N = 1 без очікування) і точка насичення за нею – `results/whatif_bounds.json`.
+- MAPE без точки калібрування (A, N = 10) – стовпці `eR_nocal`, `eX_nocal` у `results/mape.csv`.
+- Підписи частин рисунків без дужок (а, б), як вимагає журнал.
