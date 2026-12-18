@@ -11,7 +11,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const os = require('node:os');
-const { snapshot, ROLES } = require('./cpu');
+const { snapshot, ROLES, source } = require('./cpu');
 
 const CFG = JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8'));
 const [arch, Nstr, warmS, measS, out, tag = ''] = process.argv.slice(2);
@@ -82,7 +82,7 @@ const pct = (a, q) => { const s = [...a].sort((x, y) => x - y); return s[Math.mi
     const Tc = (c1.t_ms - c0.t_ms) / 1000;                       // window of the CPU readings
     stations[r] = { cpu_ms: cpu, cpus, U: cpu / (cpus * Tc * 1000), D_ms: pages ? cpu * (T / Tc) / pages : null };
   }
-  const result = { stand: 'C', config: tag, arch, N, Z_ms: Z, rtt_ms: RTT, T_s: T, pages, X, errors, host_load1: load1, host_cpus: os.cpus().length,
+  const result = { stand: 'C', config: tag, arch, N, Z_ms: Z, rtt_ms: RTT, T_s: T, pages, X, errors, host_load1: load1, host_cpus: os.cpus().length, cpu_source: source(),
     R_mean: mean(R), R_p50: pct(R, 0.5), R_p95: pct(R, 0.95), seq_mean: mean(recs.map(r => r.seq)),
     fork_mean: mean(recs.map(r => r.fork)), branch_means: A.parallel.map((_, i) => mean(recs.map(r => r.branches[i]))),
     stations };

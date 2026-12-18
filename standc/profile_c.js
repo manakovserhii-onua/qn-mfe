@@ -9,7 +9,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { snapshot, ROLES } = require('./cpu');
+const { snapshot, ROLES, source } = require('./cpu');
 const CFG = JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8'));
 const M = Number(process.argv[2] || 300), out = process.argv[3] || 'profile.json';
 const agent = new http.Agent({ keepAlive: true, maxSockets: 4 });
@@ -26,7 +26,8 @@ function get(name, student) {
 }
 (async () => {
   const names = [...new Set(Object.values(CFG.architectures).flatMap(a => [...a.sequential, ...a.parallel.flat()]))];
-  const res = { M, requests: {} };
+  const res = { M, cpu_source: source(), requests: {} };
+  console.log('CPU readings:', res.cpu_source);
   // idle baseline: CPU of the stations while nothing is sent (background noise)
   const b0 = snapshot(); await new Promise(r => setTimeout(r, 10000)); const b1 = snapshot();
   res.idle_ms_per_s = Object.fromEntries(ROLES.map(r => [r, (b1[r] - b0[r]) / ((b1.t_ms - b0.t_ms) / 1000)]));

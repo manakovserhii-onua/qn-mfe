@@ -5,7 +5,7 @@
   "students": 3600,
   "stations": {
     "edge":      {"port": 7101, "servers": 1, "cpus": 1, "role": "static assets (gzip on the fly)"},
-    "gateway":   {"port": 7102, "servers": 1, "cpus": 1, "role": "API gateway: token check, response envelope"},
+    "gateway":   {"port": 7102, "servers": 2, "cpus": 2, "role": "API gateway: token check, response envelope"},
     "profile":   {"port": 7111, "servers": 1, "cpus": 1, "role": "profile service"},
     "schedule":  {"port": 7112, "servers": 1, "cpus": 1, "role": "schedule service"},
     "grades":    {"port": 7113, "servers": 1, "cpus": 1, "role": "grades service"},
@@ -16,10 +16,11 @@
     "A": {},
     "B": {"electives": {"servers": 2, "cpus": 2}}
   },
+  "_comment_targets": "Targets corrected after the trial run on the Ryzen 5 5500 (18.12.2026): measured/target was 0.8-1.4, so the targets are set to give about electives 32, grades 20, edge 22 ms per page; electives is the clear bottleneck of A, edge of B.",
   "target_ms": {
-    "edge": {"shell": 3, "remoteEntry": 2, "chunk": 5, "bundle": 18},
-    "gateway": 5,
-    "profile": 6, "schedule": 15, "grades": 20, "electives": 28
+    "edge": {"shell": 3, "remoteEntry": 1.5, "chunk": 4, "bundle": 15},
+    "gateway": 3,
+    "profile": 6, "schedule": 15, "grades": 18, "electives": 40
   },
   "requests": {
     "shell":       {"station": "edge", "path": "/static/shell.js"},

@@ -33,8 +33,8 @@ services:
   gateway:
     <<: *node
     container_name: qnmfe-gateway
-    environment: { <<: *env, ROLE: gateway, SERVERS: "${GATEWAY_SERVERS:-1}" }
-    cpus: ${GATEWAY_CPUS:-1}
+    environment: { <<: *env, ROLE: gateway, SERVERS: "${GATEWAY_SERVERS:-2}" }
+    cpus: ${GATEWAY_CPUS:-2}
     ports: ["7102:7102"]
   profile:
     <<: *node
