@@ -1,0 +1,52 @@
+{
+  "_comment": "Stand C: the same 'Electronic dean's office' page, but every station does real processing (gzip of real files, HMAC check, PostgreSQL queries, JSON processing). Service demands are NOT set: they are measured by profiling (CPU time of each container per request). target_ms only sizes the work of Node stations by auto-tuning at start-up.",
+  "think_time_ms": 2000,
+  "client_rtt_ms": 20,
+  "students": 3600,
+  "stations": {
+    "edge":      {"port": 7101, "servers": 1, "cpus": 1, "role": "static assets (gzip on the fly)"},
+    "gateway":   {"port": 7102, "servers": 1, "cpus": 1, "role": "API gateway: token check, response envelope"},
+    "profile":   {"port": 7111, "servers": 1, "cpus": 1, "role": "profile service"},
+    "schedule":  {"port": 7112, "servers": 1, "cpus": 1, "role": "schedule service"},
+    "grades":    {"port": 7113, "servers": 1, "cpus": 1, "role": "grades service"},
+    "electives": {"port": 7114, "servers": 1, "cpus": 1, "role": "elective courses service (bottleneck of config A)"},
+    "db":        {"port": 7120, "servers": 2, "cpus": 2, "role": "PostgreSQL 16"}
+  },
+  "configs": {
+    "A": {},
+    "B": {"electives": {"servers": 2, "cpus": 2}}
+  },
+  "target_ms": {
+    "edge": {"shell": 3, "remoteEntry": 2, "chunk": 5, "bundle": 18},
+    "gateway": 5,
+    "profile": 6, "schedule": 15, "grades": 20, "electives": 28
+  },
+  "requests": {
+    "shell":       {"station": "edge", "path": "/static/shell.js"},
+    "bundle":      {"station": "edge", "path": "/static/bundle.js"},
+    "profile":     {"station": "gateway", "path": "/api/profile"},
+    "schedule.remoteEntry":  {"station": "edge", "path": "/static/schedule/remoteEntry.js"},
+    "schedule.chunk":        {"station": "edge", "path": "/static/schedule/chunk.js"},
+    "schedule.api":          {"station": "gateway", "path": "/api/schedule"},
+    "grades.remoteEntry":    {"station": "edge", "path": "/static/grades/remoteEntry.js"},
+    "grades.chunk":          {"station": "edge", "path": "/static/grades/chunk.js"},
+    "grades.api":            {"station": "gateway", "path": "/api/grades"},
+    "electives.remoteEntry": {"station": "edge", "path": "/static/electives/remoteEntry.js"},
+    "electives.chunk":       {"station": "edge", "path": "/static/electives/chunk.js"},
+    "electives.api":         {"station": "gateway", "path": "/api/electives"}
+  },
+  "architectures": {
+    "mfe": {
+      "sequential": ["shell", "profile"],
+      "parallel": [
+        ["schedule.remoteEntry", "schedule.chunk", "schedule.api"],
+        ["grades.remoteEntry", "grades.chunk", "grades.api"],
+        ["electives.remoteEntry", "electives.chunk", "electives.api"]
+      ]
+    },
+    "mono": {
+      "sequential": ["bundle", "profile"],
+      "parallel": [["schedule.api"], ["grades.api"], ["electives.api"]]
+    }
+  }
+}

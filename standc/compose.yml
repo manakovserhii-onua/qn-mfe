@@ -1,0 +1,58 @@
+# Stand C: real processing. Channels (SERVERS) and CPU quota (cpus) of every station
+# are set here; config B is started with ELECTIVES_SERVERS=2 ELECTIVES_CPUS=2.
+name: qnmfe
+x-node: &node
+  image: qnmfe-station:1
+  user: "${UID_GID:-1000:1000}"
+  build: { context: ., dockerfile: station/Dockerfile }
+  volumes: ["./tune:/tune"]
+  depends_on: { db: { condition: service_healthy } }
+  restart: "no"
+x-env: &env
+  PGHOST: db
+  PGUSER: dean
+  PGPASSWORD: dean
+  PGDATABASE: dean
+  TUNE_DIR: /tune
+  REUSE_TUNE: ${REUSE_TUNE:-0}
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: qnmfe-db
+    environment: { POSTGRES_USER: dean, POSTGRES_PASSWORD: dean, POSTGRES_DB: dean }
+    command: ["postgres", "-c", "shared_buffers=256MB", "-c", "max_connections=100", "-c", "synchronous_commit=off"]
+    volumes: ["./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro"]
+    cpus: ${DB_CPUS:-2}
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U dean -d dean"], interval: 2s, timeout: 3s, retries: 60 }
+  edge:
+    <<: *node
+    container_name: qnmfe-edge
+    environment: { <<: *env, ROLE: edge, SERVERS: "${EDGE_SERVERS:-1}" }
+    cpus: ${EDGE_CPUS:-1}
+    ports: ["7101:7101"]
+  gateway:
+    <<: *node
+    container_name: qnmfe-gateway
+    environment: { <<: *env, ROLE: gateway, SERVERS: "${GATEWAY_SERVERS:-1}" }
+    cpus: ${GATEWAY_CPUS:-1}
+    ports: ["7102:7102"]
+  profile:
+    <<: *node
+    container_name: qnmfe-profile
+    environment: { <<: *env, ROLE: profile, SERVERS: "1" }
+    cpus: 1
+  schedule:
+    <<: *node
+    container_name: qnmfe-schedule
+    environment: { <<: *env, ROLE: schedule, SERVERS: "1" }
+    cpus: 1
+  grades:
+    <<: *node
+    container_name: qnmfe-grades
+    environment: { <<: *env, ROLE: grades, SERVERS: "1" }
+    cpus: 1
+  electives:
+    <<: *node
+    container_name: qnmfe-electives
+    environment: { <<: *env, ROLE: electives, SERVERS: "${ELECTIVES_SERVERS:-1}" }
+    cpus: ${ELECTIVES_CPUS:-1}
