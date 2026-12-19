@@ -6,7 +6,10 @@
    (their maximum), batch-means confidence intervals and the empirical marginal distributions of
    the branch times, so that E[max] under independence (product of the empirical marginals) can
    be compared with the actual E[max] - this isolates the effect of the dependence between branches.
-   Build: gcc -O3 -march=native -o fjsim fjsim.c -lm      Input: model file on stdin (see fjsim.py). */
+   Build: gcc -O3 -march=native -o fjsim fjsim.c -lm      Input: model file on stdin (see fjsim.py).
+   N2b: 'fjsim gen' reads after the line of server counts one more line: family (0 - the two-moment
+   fit of qnmodel.ph_fit: constant / shifted Erlang / mixed Erlang / exponential / balanced H2;
+   1 - lognormal; 2 - gamma) and the squared coefficients of variation cs2 of the K stations. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -25,6 +28,27 @@ static uint64_t nxt(void) { uint64_t r = rotl(s4[1] * 5, 7) * 9, t = s4[1] << 17
   s4[2] ^= s4[0]; s4[3] ^= s4[1]; s4[1] ^= s4[2]; s4[0] ^= s4[3]; s4[2] ^= t; s4[3] = rotl(s4[3], 45); return r; }
 static inline double unif(void) { return ((nxt() >> 11) + 0.5) * (1.0 / 9007199254740992.0); }
 static inline double expo(double m) { return -m * log(unif()); }
+static int GEN = 0, FAM = 0; static double CS2[MAXK];
+#define KMAXF 20
+static double gauss(void) { return sqrt(-2.0 * log(unif())) * cos(6.283185307179586 * unif()); }
+static double gam(double a) {                     /* Marsaglia-Tsang, mean a */
+  if (a < 1) return gam(a + 1) * pow(unif(), 1.0 / a);
+  double d = a - 1.0 / 3, c = 1 / sqrt(9 * d);
+  for (;;) { double x = gauss(), v = 1 + c * x; if (v <= 0) continue; v = v * v * v; double u = unif();
+    if (log(u) < 0.5 * x * x + d - d * v + d * log(v)) return d * v; } }
+static double erl(int k, double mu) { double s = 0; for (int i = 0; i < k; i++) s -= log(unif()); return s / mu; }
+static double svc(int k, double m) {              /* service time of station k with mean m */
+  if (!GEN) return expo(m);
+  double c2 = CS2[k];
+  if (c2 <= 1e-12) return m;
+  if (fabs(c2 - 1) < 1e-12) return expo(m);
+  if (FAM == 1) { double s2 = log(1 + c2); return exp(log(m) - s2 / 2 + sqrt(s2) * gauss()); }
+  if (FAM == 2) return m * c2 * gam(1 / c2);
+  if (c2 > 1) { double p1 = 0.5 * (1 + sqrt((c2 - 1) / (c2 + 1)));
+    return unif() < p1 ? expo(m / (2 * p1)) : expo(m / (2 * (1 - p1))); }
+  if (c2 < 1.0 / KMAXF) { double dl = m * (1 - sqrt(KMAXF * c2)); return dl + erl(KMAXF, KMAXF / (m - dl)); }
+  int kk = (int)ceil(1 / c2 - 1e-12); double p = (kk * c2 - sqrt(kk * (1 + c2) - kk * kk * c2)) / (1 + c2), mu = (kk - p) / m;
+  return erl(unif() < p ? kk - 1 : kk, mu); }
 
 typedef struct { int type, st; double v; } Step;           /* type 0: delay v; 1: visit st, mean v */
 static int K, N, NSEG, nst[MAXSEG], cap[MAXK];
@@ -55,6 +79,7 @@ int main(int argc, char **argv) {
   /* order 0: branches are started in their fixed order (simultaneous requests reach a station in that order);
      order 1: random order of the simultaneous branch starts (equally likely permutations) */
   for (int k = 0; k < K; k++) scanf("%d", &cap[k]);
+  if (argc > 1 && !strcmp(argv[1], "gen")) { GEN = 1; scanf("%d", &FAM); for (int k = 0; k < K; k++) scanf("%lf", &CS2[k]); }
   scanf("%d", &NSEG);
   for (int g = 0; g < NSEG; g++) { scanf("%d", &nst[g]); for (int i = 0; i < nst[g]; i++) scanf("%d %d %lf", &seg[g][i].type, &seg[g][i].st, &seg[g][i].v); }
   int B = NSEG - 1;
@@ -78,7 +103,7 @@ int main(int argc, char **argv) {
     if (inserv[id]) {          /* service end at station of current step */
       int k = seg[tk->sg][tk->step].st; inserv[id] = 0; busy[k]--;
       if (qn[k]) { int j = qbuf[k][qh[k]]; qh[k] = (qh[k] + 1) % qcap; qn[k]--; busy[k]++;
-        Task *tj = &task[j]; double s = expo(seg[tj->sg][tj->step].v); if (now >= WARM) busyt[k] += s; inserv[j] = 1; push(now + s, j); }
+        Task *tj = &task[j]; double s = svc(k, seg[tj->sg][tj->step].v); if (now >= WARM) busyt[k] += s; inserv[j] = 1; push(now + s, j); }
     }
     if (tk->sg == 0 && tk->step == -1) t0[u] = now;     /* page starts */
     /* advance to next step */
@@ -87,7 +112,7 @@ int main(int argc, char **argv) {
       Step *st = &seg[tk->sg][tk->step];
       if (st->type == 0) push(now + st->v, id);
       else { int k = st->st;
-        if (busy[k] < cap[k]) { busy[k]++; double s = expo(st->v); if (now >= WARM) busyt[k] += s; inserv[id] = 1; push(now + s, id); }
+        if (busy[k] < cap[k]) { busy[k]++; double s = svc(k, st->v); if (now >= WARM) busyt[k] += s; inserv[id] = 1; push(now + s, id); }
         else { qbuf[k][qt[k]] = id; qt[k] = (qt[k] + 1) % qcap; qn[k]++; } }
       continue;
     }

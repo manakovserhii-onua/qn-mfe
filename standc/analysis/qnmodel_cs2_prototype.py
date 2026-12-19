@@ -1,4 +1,4 @@
-# PROTOTYPE (19.12.2026) for article N2b: model/qnmodel.py extended with the squared coefficient
+# PROTOTYPE (19.12.2026) for article N2b, SUPERSEDED by model/qnmodel.py (solve(..., cs2=, sched=)), see results/n2b: model/qnmodel.py extended with the squared coefficient
 # of variation of service times cs2 per station (default 1 = the N2 method).
 # - branch phases (phases="gen"): service of a visit = Erlang-k with k = round(1/cs2) (constant if cs2 = 0),
 #   waiting part stays exponential;
