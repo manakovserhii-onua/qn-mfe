@@ -1,0 +1,183 @@
+{
+ "M": 150,
+ "cpu_source": "edge:host gateway:host profile:host schedule:host grades:host electives:host db:host",
+ "requests": {
+  "shell": {
+   "latency_ms": 3.2375774666666985,
+   "bytes": 29041,
+   "errors": 0,
+   "demand_ms": {
+    "edge": 3.242846666666667,
+    "gateway": 0,
+    "profile": 0,
+    "schedule": 0,
+    "grades": 0,
+    "electives": 0,
+    "db": 0
+   }
+  },
+  "profile": {
+   "latency_ms": 9.560974766667933,
+   "bytes": 11620.706666666667,
+   "errors": 0,
+   "demand_ms": {
+    "edge": 0,
+    "gateway": 4.363113333333334,
+    "profile": 6.433059942520993,
+    "schedule": 0,
+    "grades": 0,
+    "electives": 0,
+    "db": 0.7627851157560965
+   }
+  },
+  "schedule.remoteEntry": {
+   "latency_ms": 1.7007365866688393,
+   "bytes": 14859,
+   "errors": 0,
+   "demand_ms": {
+    "edge": 1.6847733333333335,
+    "gateway": 0.00048666666666728514,
+    "profile": 0.0001273324203608069,
+    "schedule": 0,
+    "grades": 0,
+    "electives": 0,
+    "db": 0
+   }
+  },
+  "schedule.chunk": {
+   "latency_ms": 3.92931867999956,
+   "bytes": 38465,
+   "errors": 0,
+   "demand_ms": {
+    "edge": 3.923633333333334,
+    "gateway": 0,
+    "profile": 0,
+    "schedule": 0,
+    "grades": 0,
+    "electives": 0,
+    "db": 0
+   }
+  },
+  "schedule.api": {
+   "latency_ms": 16.764323433333388,
+   "bytes": 12026.826666666666,
+   "errors": 0,
+   "demand_ms": {
+    "edge": 0,
+    "gateway": 4.146433333333334,
+    "profile": 0,
+    "schedule": 15.112723701046365,
+    "grades": 0,
+    "electives": 0,
+    "db": 0.880623094485433
+   }
+  },
+  "grades.remoteEntry": {
+   "latency_ms": 1.8297435333331427,
+   "bytes": 14868,
+   "errors": 0,
+   "demand_ms": {
+    "edge": 1.790066666666668,
+    "gateway": 0.0004599999999997332,
+    "profile": 0,
+    "schedule": 0.000213125153711215,
+    "grades": 0,
+    "electives": 0,
+    "db": 0
+   }
+  },
+  "grades.chunk": {
+   "latency_ms": 3.9762019599974154,
+   "bytes": 38470,
+   "errors": 0,
+   "demand_ms": {
+    "edge": 3.964353333333332,
+    "gateway": 0,
+    "profile": 0,
+    "schedule": 0,
+    "grades": 0,
+    "electives": 0,
+    "db": 0
+   }
+  },
+  "grades.api": {
+   "latency_ms": 20.402973086666314,
+   "bytes": 10628.213333333333,
+   "errors": 0,
+   "demand_ms": {
+    "edge": 0.001699999999997696,
+    "gateway": 4.086200000000002,
+    "profile": 0,
+    "schedule": 0,
+    "grades": 18.18898960389282,
+    "electives": 0,
+    "db": 2.8370271453979754
+   }
+  },
+  "electives.remoteEntry": {
+   "latency_ms": 1.6012619400024415,
+   "bytes": 14825,
+   "errors": 0,
+   "demand_ms": {
+    "edge": 1.5783866666666655,
+    "gateway": 0.0005733333333319024,
+    "profile": 0,
+    "schedule": 0,
+    "grades": 0.00026043006397043623,
+    "electives": 0,
+    "db": 0
+   }
+  },
+  "electives.chunk": {
+   "latency_ms": 3.8040943133334317,
+   "bytes": 38482,
+   "errors": 0,
+   "demand_ms": {
+    "edge": 3.8198400000000006,
+    "gateway": 0,
+    "profile": 0,
+    "schedule": 0,
+    "grades": 0,
+    "electives": 0,
+    "db": 0.17829221423519556
+   }
+  },
+  "electives.api": {
+   "latency_ms": 36.7664422666654,
+   "bytes": 12414.146666666667,
+   "errors": 0,
+   "demand_ms": {
+    "edge": 0,
+    "gateway": 4.076513333333333,
+    "profile": 0,
+    "schedule": 0,
+    "grades": 0,
+    "electives": 45.437389130202355,
+    "db": 2.387264408137167
+   }
+  },
+  "bundle": {
+   "latency_ms": 13.749737506664047,
+   "bytes": 142293,
+   "errors": 0,
+   "demand_ms": {
+    "edge": 13.780273333333334,
+    "gateway": 0.0004599999999997332,
+    "profile": 0,
+    "schedule": 0,
+    "grades": 0.0012809821880402064,
+    "electives": 0,
+    "db": 0
+   }
+  }
+ },
+ "idle_ms_per_s": {
+  "edge": 0,
+  "gateway": 0,
+  "profile": 0.21128154066984306,
+  "schedule": 0.27337611556618235,
+  "grades": 0.18708365480040784,
+  "electives": 2.99813805747487,
+  "db": 21.589313776197784
+ }
+}
