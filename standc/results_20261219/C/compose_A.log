@@ -1,0 +1,99 @@
+qnmfe-grades  | TUNED {"rows":990,"units":7208,"role":"grades","servers":1}
+qnmfe-electives | TUNED {"rows":80,"units":12163,"role":"electives","servers":1}
+qnmfe-gateway    | TUNED {"units":1133,"role":"gateway","servers":2}
+qnmfe-edge       | TUNED {"rate_ms_per_kb":0.038075135999999996,"sizes":{"shell.js":80683,"bundle.js":403413,"schedule/remoteEntry.js":40341,"schedule/chunk.js":107577,"grades/remoteEntry.js":40341,"grades/chunk.js":107577,"electives/remoteEntry.js":40341,"electives/chunk.js":107577},"role":"edge","servers":1}
+qnmfe-schedule   | TUNED {"rows":40,"units":5353,"role":"schedule","servers":1}
+qnmfe-profile    | TUNED {"rows":1,"units":2166,"role":"profile","servers":1}
+qnmfe-db         | The files belonging to this database system will be owned by user "postgres".
+qnmfe-db         | This user must also own the server process.
+qnmfe-db         | 
+qnmfe-db         | The database cluster will be initialized with locale "en_US.utf8".
+qnmfe-db         | The default database encoding has accordingly been set to "UTF8".
+qnmfe-db         | The default text search configuration will be set to "english".
+qnmfe-db         | 
+qnmfe-db         | Data page checksums are disabled.
+qnmfe-db         | 
+qnmfe-db         | fixing permissions on existing directory /var/lib/postgresql/data ... ok
+qnmfe-db         | creating subdirectories ... ok
+qnmfe-db         | selecting dynamic shared memory implementation ... posix
+qnmfe-db         | selecting default max_connections ... 100
+qnmfe-db         | selecting default shared_buffers ... 128MB
+qnmfe-db         | selecting default time zone ... UTC
+qnmfe-db         | creating configuration files ... ok
+qnmfe-db         | running bootstrap script ... ok
+qnmfe-db         | sh: line 0: locale: not found
+qnmfe-db         | 2026-12-19 16:27:06.050 UTC [35] WARNING:  no usable system locales were found
+qnmfe-db         | performing post-bootstrap initialization ... ok
+qnmfe-db         | initdb: warning: enabling "trust" authentication for local connections
+qnmfe-db         | initdb: hint: You can change this by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host, the next time you run initdb.
+qnmfe-db         | syncing data to disk ... ok
+qnmfe-db         | 
+qnmfe-db         | 
+qnmfe-db         | Success. You can now start the database server using:
+qnmfe-db         | 
+qnmfe-db         |     pg_ctl -D /var/lib/postgresql/data -l logfile start
+qnmfe-db         | 
+qnmfe-db         | waiting for server to start....2026-12-19 16:27:06.813 UTC [41] LOG:  starting PostgreSQL 16.16 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+qnmfe-db         | 2026-12-19 16:27:06.815 UTC [41] LOG:  listening on Unix socket "/run/postgresql/.s.PGSQL.5432"
+qnmfe-db         | 2026-12-19 16:27:06.821 UTC [44] LOG:  database system was shut down at 2026-12-19 16:27:06 UTC
+qnmfe-db         | 2026-12-19 16:27:06.826 UTC [41] LOG:  database system is ready to accept connections
+qnmfe-db         |  done
+qnmfe-db         | server started
+qnmfe-db         | CREATE DATABASE
+qnmfe-db         | 
+qnmfe-db         | 
+qnmfe-db         | /usr/local/bin/docker-entrypoint.sh: running /docker-entrypoint-initdb.d/init.sql
+qnmfe-db         | CREATE EXTENSION
+qnmfe-db         |  setseed 
+qnmfe-db         | ---------
+qnmfe-db         |  
+qnmfe-db         | (1 row)
+qnmfe-db         | 
+qnmfe-db         | CREATE TABLE
+qnmfe-db         | CREATE TABLE
+qnmfe-db         | CREATE TABLE
+qnmfe-db         | CREATE TABLE
+qnmfe-db         | CREATE TABLE
+qnmfe-db         | CREATE TABLE
+qnmfe-db         | CREATE TABLE
+qnmfe-db         | CREATE TABLE
+qnmfe-db         | CREATE TABLE
+qnmfe-db         | CREATE TABLE
+qnmfe-db         | INSERT 0 120
+qnmfe-db         | INSERT 0 3600
+qnmfe-db         | INSERT 0 150
+qnmfe-db         | INSERT 0 80
+qnmfe-db         | INSERT 0 200
+qnmfe-db         | INSERT 0 4800
+qnmfe-db         | INSERT 0 120000
+qnmfe-db         | INSERT 0 80
+qnmfe-db         | INSERT 0 240
+qnmfe-db         | INSERT 0 10800
+qnmfe-db         | CREATE INDEX
+qnmfe-db         | CREATE INDEX
+qnmfe-db         | CREATE INDEX
+qnmfe-db         | CREATE INDEX
+qnmfe-db         | CREATE INDEX
+qnmfe-db         | ANALYZE
+qnmfe-db         | 
+qnmfe-db         | 
+qnmfe-db         | waiting for server to shut down...2026-12-19 16:27:07.805 UTC [41] LOG:  received fast shutdown request
+qnmfe-db         | .2026-12-19 16:27:07.807 UTC [41] LOG:  aborting any active transactions
+qnmfe-db         | 2026-12-19 16:27:07.810 UTC [41] LOG:  background worker "logical replication launcher" (PID 47) exited with exit code 1
+qnmfe-db         | 2026-12-19 16:27:07.810 UTC [42] LOG:  shutting down
+qnmfe-db         | 2026-12-19 16:27:07.812 UTC [42] LOG:  checkpoint starting: shutdown immediate
+qnmfe-db         | 2026-12-19 16:27:08.261 UTC [42] LOG:  checkpoint complete: wrote 2273 buffers (6.9%); 0 WAL file(s) added, 0 removed, 1 recycled; write=0.065 s, sync=0.366 s, total=0.452 s; sync files=349, longest=0.123 s, average=0.002 s; distance=26956 kB, estimate=26956 kB; lsn=0/2F5BF48, redo lsn=0/2F5BF48
+qnmfe-db         | 2026-12-19 16:27:08.285 UTC [41] LOG:  database system is shut down
+qnmfe-db         |  done
+qnmfe-db         | server stopped
+qnmfe-db         | 
+qnmfe-db         | PostgreSQL init process complete; ready for start up.
+qnmfe-db         | 
+qnmfe-db         | 2026-12-19 16:27:08.359 UTC [1] LOG:  starting PostgreSQL 16.16 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+qnmfe-db         | 2026-12-19 16:27:08.359 UTC [1] LOG:  listening on IPv4 address "0.0.0.0", port 5432
+qnmfe-db         | 2026-12-19 16:27:08.359 UTC [1] LOG:  listening on IPv6 address "::", port 5432
+qnmfe-db         | 2026-12-19 16:27:08.406 UTC [1] LOG:  listening on Unix socket "/run/postgresql/.s.PGSQL.5432"
+qnmfe-db         | 2026-12-19 16:27:08.431 UTC [66] LOG:  database system was shut down at 2026-12-19 16:27:08 UTC
+qnmfe-db         | 2026-12-19 16:27:08.437 UTC [1] LOG:  database system is ready to accept connections
+qnmfe-db         | 2026-12-19 16:32:37.861 UTC [64] LOG:  checkpoint starting: time
+qnmfe-db         | 2026-12-19 16:34:12.387 UTC [64] LOG:  checkpoint complete: wrote 890 buffers (2.7%); 0 WAL file(s) added, 0 removed, 0 recycled; write=94.513 s, sync=0.007 s, total=94.527 s; sync files=44, longest=0.002 s, average=0.001 s; distance=545 kB, estimate=545 kB; lsn=0/2FE4450, redo lsn=0/2FE4418

@@ -1,0 +1,8 @@
+CONTAINER ID   NAME              CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O        PIDS
+4b401fc697e3   qnmfe-grades      0.11%     89.81MiB / 7.702GiB   1.14%     2.13GB / 340MB    139kB / 4.1kB    22
+50308c613bd2   qnmfe-schedule    0.05%     82.73MiB / 7.702GiB   1.05%     157MB / 386MB     102MB / 4.1kB    22
+6a87d1a37bc7   qnmfe-edge        0.00%     53MiB / 7.702GiB      0.67%     60.9MB / 5.33GB   7.22MB / 946kB   14
+40818925f296   qnmfe-electives   0.01%     147.8MiB / 7.702GiB   1.87%     248MB / 401MB     0B / 4.1kB       22
+4984c29aaa74   qnmfe-profile     0.06%     70.83MiB / 7.702GiB   0.90%     22MB / 356MB      0B / 4.1kB       22
+7e57acdf90ad   qnmfe-gateway     0.00%     136.9MiB / 7.702GiB   1.74%     1.41GB / 1.55GB   0B / 4.1kB       29
+e7ee94b5a390   qnmfe-db          0.05%     93.79MiB / 7.702GiB   1.19%     119MB / 2.52GB    62.7MB / 115MB   14

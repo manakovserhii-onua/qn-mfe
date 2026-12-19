@@ -219,7 +219,7 @@ def visit_blocks(d, r, cs2, sched):
     return delta, out
 
 
-def solve(m, N, model='fjs', corr=None, sib_part='queue', sib_step='explicit', sib_excl='none', phases='one', trace=None, w_mode='order', disc='ps', cs2=None, sched=None, cs2_parts=None, xbound='auto'):
+def solve(m, N, model='fjs', corr=None, sib_part='queue', sib_step='explicit', sib_excl='none', phases='one', trace=None, w_mode='order', disc='ps', cs2=None, sched=None, cs2_parts=None, xbound='auto', bound_demands=None):
     """Returns dict with X (pages/s), R (ms), U and the series for population 1..N.
     Internally times are in ms and X in pages/ms. model: 'seq' (M1), 'fj' (M2), 'fjs' (M3).
     corr (ablation, M3 only): subset of {'w', 's'} - which sibling corrections to apply
@@ -247,7 +247,10 @@ def solve(m, N, model='fjs', corr=None, sib_part='queue', sib_step='explicit', s
     with cs2 != 1), otherwise None, so that cs2 = 1 keeps the N2 numbers exactly; None - no bound; 'out' - the reported X(n) is limited by the asymptotic bound
     1/max_k(D_k/c_k) (and R(n) = n/X - Z); 'rec' - the limited X is also used in the recursion
     (queue lengths of step n). The residual correction can otherwise push X above the bound near
-    the knee; with exponential service MVA respects it and the bound is never active."""
+    the knee; with exponential service MVA respects it and the bound is never active.
+    bound_demands (N2b): {station: demand per page} for the bound instead of the model demands, e.g. the
+    whole CPU time of a container under a CPU quota (helper threads included), while the residence
+    times use the main-thread service demand."""
     corr = {'w', 's'} if corr is None else set(corr)
     S = m['servers']; Z = m['Z']; rtt = m['rtt']
     stations = list(S)
@@ -275,7 +278,9 @@ def solve(m, N, model='fjs', corr=None, sib_part='queue', sib_step='explicit', s
         sumd2[s_] += d_ * d_
     if xbound == 'auto':
         xbound = 'out' if any(RC[k] != 0.0 for k in stations) else None
-    Xb = min(S[k] / D[k] for k in stations if D[k] > 0) if xbound else np.inf
+    DB = dict(D)
+    if bound_demands: DB.update(bound_demands)
+    Xb = min(S[k] / DB[k] for k in stations if DB[k] > 0) if xbound else np.inf
     hist = []
     for n in range(1, N + 1):
         def resid(s, d, extra=0.0):

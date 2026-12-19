@@ -1,0 +1,17 @@
+qnmfe-edge       | TUNED {"rate_ms_per_kb":0.038075135999999996,"sizes":{"shell.js":80683,"bundle.js":403413,"schedule/remoteEntry.js":40341,"schedule/chunk.js":107577,"grades/remoteEntry.js":40341,"grades/chunk.js":107577,"electives/remoteEntry.js":40341,"electives/chunk.js":107577},"role":"edge","servers":1,"reused":true}
+qnmfe-electives  | TUNED {"rows":80,"units":12163,"role":"electives","servers":2,"reused":true}
+qnmfe-profile    | TUNED {"rows":1,"units":2166,"role":"profile","servers":1,"reused":true}
+qnmfe-schedule   | TUNED {"rows":40,"units":5353,"role":"schedule","servers":1,"reused":true}
+qnmfe-db         | 
+qnmfe-db         | PostgreSQL Database directory appears to contain a database; Skipping initialization
+qnmfe-db         | 
+qnmfe-gateway    | TUNED {"units":1133,"role":"gateway","servers":2,"reused":true}
+qnmfe-db         | 2026-12-19 17:10:18.671 UTC [1] LOG:  starting PostgreSQL 16.16 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit
+qnmfe-db         | 2026-12-19 17:10:18.671 UTC [1] LOG:  listening on IPv4 address "0.0.0.0", port 5432
+qnmfe-grades     | TUNED {"rows":990,"units":7208,"role":"grades","servers":1,"reused":true}
+qnmfe-db         | 2026-12-19 17:10:18.671 UTC [1] LOG:  listening on IPv6 address "::", port 5432
+qnmfe-db         | 2026-12-19 17:10:18.674 UTC [1] LOG:  listening on Unix socket "/run/postgresql/.s.PGSQL.5432"
+qnmfe-db         | 2026-12-19 17:10:18.678 UTC [29] LOG:  database system was shut down at 2026-12-19 17:10:07 UTC
+qnmfe-db         | 2026-12-19 17:10:18.683 UTC [1] LOG:  database system is ready to accept connections
+qnmfe-db         | 2026-12-19 17:15:49.504 UTC [27] LOG:  checkpoint starting: time
+qnmfe-db         | 2026-12-19 17:15:49.516 UTC [27] LOG:  checkpoint complete: wrote 3 buffers (0.0%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.004 s, sync=0.002 s, total=0.013 s; sync files=2, longest=0.001 s, average=0.001 s; distance=0 kB, estimate=0 kB; lsn=0/2FE45E8, redo lsn=0/2FE45B0

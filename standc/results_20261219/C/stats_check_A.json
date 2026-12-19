@@ -1,0 +1,238 @@
+{
+ "st": {
+  "edge": {
+   "workers": 1,
+   "window_ms": 11757.195524999872,
+   "elu_busy_ms": 38.3222110001625,
+   "worker_cpu_ms": 52.873,
+   "main_thread_cpu_ms": 39.533,
+   "elu_per_worker": [
+    0.0033
+   ],
+   "types": {}
+  },
+  "gateway": {
+   "workers": 2,
+   "window_ms": 11592.274761000648,
+   "elu_busy_ms": 119.51543000043603,
+   "worker_cpu_ms": 210.69,
+   "main_thread_cpu_ms": 144.413,
+   "elu_per_worker": [
+    0.0045,
+    0.0058
+   ],
+   "types": {
+    "profile": {
+     "n": 2,
+     "sample": [
+      15.1954,
+      14.3813
+     ],
+     "mean": 14.788340499158949,
+     "cs2": 0.0007577202847569581
+    },
+    "down:profile": {
+     "n": 2,
+     "sample": [
+      41.0262,
+      29.3819
+     ],
+     "mean": 35.20401050010696,
+     "cs2": 0.027351598998690923
+    },
+    "schedule": {
+     "n": 1,
+     "sample": [
+      7.4952
+     ],
+     "mean": 7.49524400010705,
+     "cs2": null
+    },
+    "down:schedule": {
+     "n": 1,
+     "sample": [
+      65.7191
+     ],
+     "mean": 65.71907800063491,
+     "cs2": null
+    },
+    "grades": {
+     "n": 1,
+     "sample": [
+      7.5659
+     ],
+     "mean": 7.5659220004454255,
+     "cs2": null
+    },
+    "down:grades": {
+     "n": 1,
+     "sample": [
+      79.452
+     ],
+     "mean": 79.4519570004195,
+     "cs2": null
+    },
+    "electives": {
+     "n": 1,
+     "sample": [
+      16.3537
+     ],
+     "mean": 16.353707000613213,
+     "cs2": null
+    },
+    "down:electives": {
+     "n": 1,
+     "sample": [
+      117.8419
+     ],
+     "mean": 117.8418570002541,
+     "cs2": null
+    }
+   }
+  },
+  "profile": {
+   "workers": 1,
+   "window_ms": 11410.528407999314,
+   "elu_busy_ms": 65.25235099969541,
+   "worker_cpu_ms": 155.15,
+   "main_thread_cpu_ms": 92.66999999999999,
+   "elu_per_worker": [
+    0.0057
+   ],
+   "types": {
+    "profile": {
+     "n": 2,
+     "sample": [
+      16.5053,
+      21.7861
+     ],
+     "mean": 19.14568000053987,
+     "cs2": 0.019019532166713177
+    },
+    "down:db": {
+     "n": 2,
+     "sample": [
+      14.9597,
+      1.3324
+     ],
+     "mean": 8.146037499886006,
+     "cs2": 0.6996207622904045
+    }
+   }
+  },
+  "schedule": {
+   "workers": 1,
+   "window_ms": 10271.314063000493,
+   "elu_busy_ms": 69.30578100005914,
+   "worker_cpu_ms": 158.55700000000002,
+   "main_thread_cpu_ms": 98.85,
+   "elu_per_worker": [
+    0.0068
+   ],
+   "types": {
+    "schedule": {
+     "n": 1,
+     "sample": [
+      43.34
+     ],
+     "mean": 43.34000099916011,
+     "cs2": null
+    },
+    "down:db": {
+     "n": 1,
+     "sample": [
+      16.7559
+     ],
+     "mean": 16.755919999442995,
+     "cs2": null
+    }
+   }
+  },
+  "grades": {
+   "workers": 1,
+   "window_ms": 9763.567740000784,
+   "elu_busy_ms": 83.96654500004297,
+   "worker_cpu_ms": 197.59699999999998,
+   "main_thread_cpu_ms": 111.00699999999999,
+   "elu_per_worker": [
+    0.0086
+   ],
+   "types": {
+    "grades": {
+     "n": 1,
+     "sample": [
+      49.335
+     ],
+     "mean": 49.33504399936646,
+     "cs2": null
+    },
+    "down:db": {
+     "n": 1,
+     "sample": [
+      25.2352
+     ],
+     "mean": 25.23522900044918,
+     "cs2": null
+    }
+   }
+  },
+  "electives": {
+   "workers": 1,
+   "window_ms": 5327.456373999827,
+   "elu_busy_ms": 115.67497400003231,
+   "worker_cpu_ms": 181.48000000000002,
+   "main_thread_cpu_ms": 120.96900000000001,
+   "elu_per_worker": [
+    0.0218
+   ],
+   "types": {
+    "electives": {
+     "n": 1,
+     "sample": [
+      96.0842
+     ],
+     "mean": 96.0842100000009,
+     "cs2": null
+    },
+    "down:db": {
+     "n": 1,
+     "sample": [
+      17.0539
+     ],
+     "mean": 17.053890000097454,
+     "cs2": null
+    }
+   }
+  }
+ },
+ "pg": {
+  "schedule": {
+   "calls": 1,
+   "mean_ms": 5.133113,
+   "sd_ms": 0,
+   "cs2": 0
+  },
+  "profile": {
+   "calls": 3,
+   "mean_ms": 0.09669866666666667,
+   "sd_ms": 0.015898407851801456,
+   "cs2": 0.027031260407852493
+  },
+  "grades": {
+   "calls": 2,
+   "mean_ms": 3.7697795,
+   "sd_ms": 1.2933784999999998,
+   "cs2": 0.11771163114956701
+  },
+  "electives": {
+   "calls": 2,
+   "mean_ms": 1.6743175,
+   "sd_ms": 0.34225449999999996,
+   "cs2": 0.041785220758492204
+  }
+ },
+ "host": {
+  "busy_ms": 1155390,
+  "total_ms": 69708800
+ }
+}

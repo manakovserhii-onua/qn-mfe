@@ -1,0 +1,1 @@
+commit 9f91271 2026-12-19 16:55:50 +0200 N2b: stand C service-time statistics (ELU, main-thread CPU, per-request cs2, pg_stat_statements); service ports on 127.0.0.1; check_stats.sh; emulated stand with cs2; campaign2.sh

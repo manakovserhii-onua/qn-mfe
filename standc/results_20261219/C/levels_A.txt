@@ -1,0 +1,2 @@
+bottleneck electives D/c=43.5 ms, N*~51
+рівні A: 6 19 32 44 57 69 88
