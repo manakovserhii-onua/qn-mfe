@@ -7,6 +7,16 @@
 // once at start-up so that the CPU time of one request is close to target_ms.
 // Service demands used by the model are NOT these targets: they are measured later
 // by profiling (CPU time of each container per request).
+// N2b instrumentation: every worker measures the busy time of its event loop
+// (performance.eventLoopUtilization) and the service time of every request (the
+// synchronous segments of its handler on the event loop: request parsing up to the
+// downstream call, and processing of the result up to res.end), per request type:
+// count, sum, sum of squares and a reservoir sample. GET /stats (any worker) returns
+// the totals of all workers of the station, collected by the master over IPC;
+// GET /stats?reset=1 also starts a new window (resets sums and samples).
+// Per worker and window: ELU busy time (wall time of the active event loop, includes
+// preemption by other processes), CPU time of the main thread only (threadCpuUsage,
+// without GC/libuv helper threads) and CPU time of the whole process.
 'use strict';
 const cluster = require('node:cluster');
 const http = require('node:http');
@@ -14,6 +24,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const crypto = require('node:crypto');
+const { performance } = require('node:perf_hooks');
 
 const CFG = JSON.parse(fs.readFileSync(process.env.CONFIG || path.join(__dirname, '..', 'config.json'), 'utf8'));
 const ROLE = process.env.ROLE;
@@ -167,8 +178,41 @@ async function master() {
   console.log('TUNED ' + JSON.stringify(info));
   if (!info.reused) fs.writeFileSync(tuneFile, JSON.stringify(info));
   for (let i = 0; i < SERVERS; i++) cluster.fork({ UNITS: String(info.units || 0) });
+  // /stats: the worker that got the request asks the master, the master asks every worker
+  const pending = new Map();
+  cluster.on('message', (w, m) => {
+    if (m?.type === 'collect') {
+      const ws = Object.values(cluster.workers);
+      pending.set(m.id, { from: w, left: ws.length, data: [] });
+      for (const x of ws) x.send({ type: 'report', id: m.id, reset: m.reset });
+    } else if (m?.type === 'stats' && pending.has(m.id)) {
+      const p = pending.get(m.id); p.data.push(m.data);
+      if (--p.left === 0) { pending.delete(m.id); p.from.send({ type: 'collected', id: m.id, data: p.data, info }); }
+    }
+  });
   cluster.on('exit', (w, code) => { console.error('worker exited', code); cluster.fork({ UNITS: String(info.units || 0) }); });
 }
+
+// ---------------------------------------------------------------- statistics (N2b)
+const NOW = () => Number(process.hrtime.bigint()) / 1e6;
+const RES_MAX = 4000;                       // reservoir sample size per request type
+const thrCpu = () => { const u = typeof process.threadCpuUsage === 'function' ? process.threadCpuUsage() : null; return u ? (u.user + u.system) / 1000 : null; };
+const procCpu = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; };
+function newStats() { return { t0: NOW(), elu0: performance.eventLoopUtilization(), thr0: thrCpu(), cpu0: procCpu(), types: {} }; }
+let STATS = newStats();
+function record(type, ms) {
+  const t = (STATS.types[type] ||= { n: 0, sum: 0, sumsq: 0, sample: [] });
+  t.n++; t.sum += ms; t.sumsq += ms * ms;
+  if (t.sample.length < RES_MAX) t.sample.push(+ms.toFixed(4));
+  else { const j = Math.floor(Math.random() * t.n); if (j < RES_MAX) t.sample[j] = +ms.toFixed(4); }
+}
+function report() {
+  const e = performance.eventLoopUtilization(STATS.elu0);
+  return { pid: process.pid, T_ms: NOW() - STATS.t0, elu_active_ms: e.active, elu_idle_ms: e.idle, elu: e.utilization,
+           cpu_ms: procCpu() - STATS.cpu0, thread_cpu_ms: STATS.thr0 === null ? null : thrCpu() - STATS.thr0, types: STATS.types };
+}
+// a request's own service time = sum of its synchronous segments on the event loop
+function timer() { let acc = 0, t = NOW(); return { pause() { acc += NOW() - t; }, resume() { t = NOW(); }, stop() { return acc + NOW() - t; } }; }
 
 // ---------------------------------------------------------------- workers
 function token(student) {
@@ -186,6 +230,12 @@ function gatewayWork(tok, student, body, units) {
 
 function worker() {
   const UNITS = Number(process.env.UNITS || 0);
+  const waiting = new Map(); let seq = 0;
+  process.on('message', m => {
+    if (m?.type === 'report') { const d = report(); if (m.reset) STATS = newStats(); process.send({ type: 'stats', id: m.id, data: d }); }
+    else if (m?.type === 'collected' && waiting.has(m.id)) { waiting.get(m.id)(m); waiting.delete(m.id); }
+  });
+  const collect = reset => new Promise(resolve => { const id = `${process.pid}-${++seq}`; waiting.set(id, resolve); process.send({ type: 'collect', id, reset }); });
   const agent = new http.Agent({ keepAlive: true, maxSockets: 64 });
   const pool = (SERVICES.includes(ROLE)) ? makePool() : null;
   const send = (res, code, body, extra = {}) => { res.writeHead(code, { 'content-type': 'application/json', ...extra }); res.end(body); };
@@ -194,26 +244,40 @@ function worker() {
     try {
       const u = new URL(req.url, 'http://x');
       if (u.pathname === '/health') return send(res, 200, '{"ok":true}');
+      if (u.pathname === '/stats') {
+        const m = await collect(u.searchParams.get('reset') === '1');
+        return send(res, 200, JSON.stringify({ role: ROLE, servers: SERVERS, workers: m.data, tune: m.info }));
+      }
+      const tm = timer();
       if (ROLE === 'edge') {
         const f = path.normalize(u.pathname.replace(/^\/static\//, '')).replace(/^(\.\.[/\\])+/, '');
         const buf = fs.readFileSync(path.join(STATIC_DIR, f));
-        return send(res, 200, zlib.gzipSync(buf, { level: 6 }), { 'content-type': 'application/javascript', 'content-encoding': 'gzip' });
+        send(res, 200, zlib.gzipSync(buf, { level: 6 }), { 'content-type': 'application/javascript', 'content-encoding': 'gzip' });
+        return record(f, tm.stop());
       }
       const student = u.searchParams.get('student') || '1';
       if (ROLE === 'gateway') {
         const svc = u.pathname.replace(/^\/api\//, '');
         if (!SERVICES.includes(svc)) return send(res, 404, '{}');
+        let td;
         const body = await new Promise((resolve, reject) => {
           http.get({ host: hostOf(svc), port: CFG.stations[svc].port, agent, path: `/${svc}?student=${student}` }, r => {
             let b = ''; r.setEncoding('utf8'); r.on('data', c => b += c); r.on('end', () => resolve(b));
           }).on('error', reject);
+          tm.pause(); td = NOW();
         });
+        tm.resume(); const down = NOW() - td;
         const out = gatewayWork(req.headers.authorization?.replace(/^Bearer /, ''), student, body, UNITS);
-        return out === null ? send(res, 401, '{}') : send(res, 200, out);
+        out === null ? send(res, 401, '{}') : send(res, 200, out);
+        record(svc, tm.stop()); return record('down:' + svc, down);
       }
       if (pool && u.pathname === `/${ROLE}`) {
-        const rows = (await pool.query(SQL[ROLE], [Number(student)])).rows;
-        return send(res, 200, processRows(rows, UNITS));
+        const q = pool.query(SQL[ROLE], [Number(student)]);
+        tm.pause(); const td = NOW();
+        const rows = (await q).rows;
+        tm.resume(); const down = NOW() - td;
+        send(res, 200, processRows(rows, UNITS));
+        record(ROLE, tm.stop()); return record('down:db', down);
       }
       send(res, 404, '{}');
     } catch (e) { send(res, 500, JSON.stringify({ error: String(e) })); }

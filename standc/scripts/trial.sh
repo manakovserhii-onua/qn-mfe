@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Trial run (~15 min): builds stand C, profiles it briefly and makes four short runs
-# (stand C and the emulated testbed). The zip goes to the Windows Desktop.
+# Trial run (~15 min): builds stand C, profiles it briefly and makes five short runs
+# (stand C and the emulated testbed, one of them with constant service times - N2b).
+# Also checks the N2b statistics (event loops, pg_stat_statements). The zip goes to the Windows Desktop.
 # Run:  bash scripts/trial.sh
 . "$(dirname "$0")/common.sh"
 bash "$STANDC/scripts/check.sh" || exit 1
@@ -15,6 +16,9 @@ node stand/start.js config/system.json > "$RES/emu/stand.log" 2>&1 & SP=$!; slee
 node loadgen/loadgen.js config/system.json mfe 10 5 20 "$RES/emu/A_N10.json"
 node loadgen/loadgen.js config/system.json mfe 70 5 20 "$RES/emu/A_N70.json"
 kill $SP; sleep 2
+node stand/start.js config/n2b/A_cs0.json > "$RES/emu/stand_cs0.log" 2>&1 & SP=$!; sleep 3      # N2b: constant service
+node loadgen/loadgen.js config/n2b/A_cs0.json mfe 70 5 20 "$RES/emu/A_cs0_N70.json"
+kill $SP; sleep 2
 
 if [ "$(nproc)" -lt 8 ]; then echo "Замало потоків для стенда C – його пропущено."; else
 say "2/3 Стенд C: збирання і запуск (перший раз 3-10 хв)"
@@ -24,6 +28,7 @@ if ! standc_up A 0; then
   echo "Стенд C не запустився – журнали збережено, zip однаково буде створено."
 else
 cp tune/*.json "$RES/C/" 2>/dev/null
+node stats.js > "$RES/C/stats_check.json" 2>&1 && echo "статистика станцій N2b: є" || echo "статистика станцій N2b: ПОМИЛКА (див. stats_check.json)"
 say "Профілювання (коротке)"
 node profile_c.js 60 "$RES/C/profile_A.json"
 LV=$(node levels.js "$RES/C/profile_A.json" A 2>"$RES/C/levels_A.txt"); cat "$RES/C/levels_A.txt"; echo "рівні N: $LV" | tee -a "$RES/C/levels_A.txt"

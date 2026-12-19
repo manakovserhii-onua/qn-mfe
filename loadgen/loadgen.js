@@ -84,6 +84,11 @@ const pct = (a, q) => { const s = [...a].sort((x, y) => x - y); return s[Math.mi
       D_ms: pages ? s.busy_ms / (X * Ts) : null,           // demand per page (utilisation law)
       resid_per_page_ms: pages ? s.resid_ms / (X * Ts) : null,
       Q: s.n_area / s.T_ms, completions: s.completions };
+    if (s.busy_sq_ms2 !== undefined && s.completions > 1) {   // N2b: realised holding times
+      const m = s.busy_ms / s.completions;
+      stations[n].hold_mean_ms = m; stations[n].cs2_set = s.cs2;
+      stations[n].cs2_realised = Math.max(0, s.busy_sq_ms2 / s.completions / (m * m) - 1);
+    }
   }
   const result = { arch, N, Z_ms: Z, rtt_ms: RTT, T_s: T, pages, X, R_mean: mean(R),
     R_p50: pct(R, 0.5), R_p95: pct(R, 0.95), seq_mean: mean(recs.map(r => r.seq)),

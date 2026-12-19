@@ -1,4 +1,5 @@
 -- Stand C: test database of the 'Electronic dean's office' (synthetic, deterministic).
+CREATE EXTENSION IF NOT EXISTS pg_stat_statements;   -- N2b: execution time of the queries
 SELECT setseed(0.42);
 CREATE TABLE groups   (id int PRIMARY KEY, name text, course int);
 CREATE TABLE students (id int PRIMARY KEY, group_id int REFERENCES groups, full_name text, email text, year int);
