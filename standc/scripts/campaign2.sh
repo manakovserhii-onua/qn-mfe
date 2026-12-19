@@ -38,7 +38,7 @@ cd "$STANDC"
 if [ ! -s "$RES/C/profile_A.json" ]; then rm -rf tune; mkdir -p tune; standc_up A 0 || return 1
 else mkdir -p tune; cp "$RES/C/tune_"*.json tune/ 2>/dev/null; standc_up A 1 || return 1; fi
 cp tune/*.json "$RES/C/" 2>/dev/null
-node stats.js > "$RES/C/stats_check_A.json" 2>&1
+node stats.js > "$RES/C/stats_check_A.json" || echo "УВАГА: статистика N2b неповна (див. вище)"
 [ -s "$RES/C/profile_A.json" ] || node profile_c.js 300 "$RES/C/profile_A.json"
 LVA=$(node levels.js "$RES/C/profile_A.json" A 2>"$RES/C/levels_A.txt"); echo "рівні A: $LVA" | tee -a "$RES/C/levels_A.txt"
 for N in $LVA; do for r in $(seq 1 $REPS); do

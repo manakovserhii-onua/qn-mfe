@@ -42,18 +42,22 @@ services:
     container_name: qnmfe-profile
     environment: { <<: *env, ROLE: profile, SERVERS: "1" }
     cpus: 1
+    ports: ["127.0.0.1:7111:7111"]   # N2b: /stats from the host (stats.js)
   schedule:
     <<: *node
     container_name: qnmfe-schedule
     environment: { <<: *env, ROLE: schedule, SERVERS: "1" }
     cpus: 1
+    ports: ["127.0.0.1:7112:7112"]   # N2b: /stats from the host (stats.js)
   grades:
     <<: *node
     container_name: qnmfe-grades
     environment: { <<: *env, ROLE: grades, SERVERS: "1" }
     cpus: 1
+    ports: ["127.0.0.1:7113:7113"]   # N2b: /stats from the host (stats.js)
   electives:
     <<: *node
     container_name: qnmfe-electives
     environment: { <<: *env, ROLE: electives, SERVERS: "${ELECTIVES_SERVERS:-1}" }
     cpus: ${ELECTIVES_CPUS:-1}
+    ports: ["127.0.0.1:7114:7114"]   # N2b: /stats from the host (stats.js)

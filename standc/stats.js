@@ -90,4 +90,9 @@ function hostCpu() {
 }
 
 module.exports = { stationStats, pgStats, hostCpu, NODE_ROLES };
-if (require.main === module) (async () => { console.log(JSON.stringify({ st: await stationStats(process.argv[2] === 'reset', 5), pg: pgStats(), host: hostCpu() }, null, 1)); })();
+if (require.main === module) (async () => {
+  const r = { st: await stationStats(process.argv[2] === 'reset', 5), pg: pgStats(), host: hostCpu() };
+  console.log(JSON.stringify(r, null, 1));
+  const bad = Object.entries(r.st).filter(([, s]) => s.error).map(([k]) => k).concat(r.pg.error ? ['db (pg_stat_statements)'] : []);
+  if (bad.length) { console.error('NO STATISTICS FROM: ' + bad.join(', ')); process.exit(1); }
+})();

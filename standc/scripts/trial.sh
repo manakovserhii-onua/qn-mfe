@@ -28,7 +28,7 @@ if ! standc_up A 0; then
   echo "Стенд C не запустився – журнали збережено, zip однаково буде створено."
 else
 cp tune/*.json "$RES/C/" 2>/dev/null
-node stats.js > "$RES/C/stats_check.json" 2>&1 && echo "статистика станцій N2b: є" || echo "статистика станцій N2b: ПОМИЛКА (див. stats_check.json)"
+node stats.js > "$RES/C/stats_check.json" && echo "статистика станцій N2b: є" || echo "статистика станцій N2b: ПОМИЛКА"
 say "Профілювання (коротке)"
 node profile_c.js 60 "$RES/C/profile_A.json"
 LV=$(node levels.js "$RES/C/profile_A.json" A 2>"$RES/C/levels_A.txt"); cat "$RES/C/levels_A.txt"; echo "рівні N: $LV" | tee -a "$RES/C/levels_A.txt"
