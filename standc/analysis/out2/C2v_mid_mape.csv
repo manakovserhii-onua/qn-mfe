@@ -1,0 +1,7 @@
+cfg,arch,variant,MAPE_R,max_R,MAPE_X
+A,mfe,N2-2v,12.86,29.55,2.91
+A,mfe,N2b-2v,1.75,3.3,1.0
+A,mono,N2-2v,15.63,25.48,2.28
+A,mono,N2b-2v,3.07,5.94,0.14
+B,mfe,N2-2v,11.94,34.15,1.91
+B,mfe,N2b-2v,6.29,11.92,0.95

@@ -10,7 +10,8 @@
 // N2b instrumentation: every worker measures the busy time of its event loop
 // (performance.eventLoopUtilization) and the service time of every request (the
 // synchronous segments of its handler on the event loop: request parsing up to the
-// downstream call, and processing of the result up to res.end), per request type:
+// downstream call ('pre:'), and processing of the result up to res.end ('post:'); the
+// second segment waits in the event-loop queue again), per request type:
 // count, sum, sum of squares and a reservoir sample. GET /stats (any worker) returns
 // the totals of all workers of the station, collected by the master over IPC;
 // GET /stats?reset=1 also starts a new window (resets sums and samples).
@@ -212,7 +213,7 @@ function report() {
            cpu_ms: procCpu() - STATS.cpu0, thread_cpu_ms: STATS.thr0 === null ? null : thrCpu() - STATS.thr0, types: STATS.types };
 }
 // a request's own service time = sum of its synchronous segments on the event loop
-function timer() { let acc = 0, t = NOW(); return { pause() { acc += NOW() - t; }, resume() { t = NOW(); }, stop() { return acc + NOW() - t; } }; }
+function timer() { let acc = 0, t = NOW(); return { pause() { acc += NOW() - t; return acc; }, resume() { t = NOW(); }, stop() { return acc + NOW() - t; } }; }
 
 // ---------------------------------------------------------------- workers
 function token(student) {
@@ -259,25 +260,27 @@ function worker() {
       if (ROLE === 'gateway') {
         const svc = u.pathname.replace(/^\/api\//, '');
         if (!SERVICES.includes(svc)) return send(res, 404, '{}');
-        let td;
+        let td, pre;
         const body = await new Promise((resolve, reject) => {
           http.get({ host: hostOf(svc), port: CFG.stations[svc].port, agent, path: `/${svc}?student=${student}` }, r => {
             let b = ''; r.setEncoding('utf8'); r.on('data', c => b += c); r.on('end', () => resolve(b));
           }).on('error', reject);
-          tm.pause(); td = NOW();
+          pre = tm.pause(); td = NOW();
         });
         tm.resume(); const down = NOW() - td;
         const out = gatewayWork(req.headers.authorization?.replace(/^Bearer /, ''), student, body, UNITS);
         out === null ? send(res, 401, '{}') : send(res, 200, out);
-        record(svc, tm.stop()); return record('down:' + svc, down);
+        const tot = tm.stop(); record(svc, tot); record('pre:' + svc, pre); record('post:' + svc, tot - pre);
+        return record('down:' + svc, down);
       }
       if (pool && u.pathname === `/${ROLE}`) {
         const q = pool.query(SQL[ROLE], [Number(student)]);
-        tm.pause(); const td = NOW();
+        const pre = tm.pause(); const td = NOW();
         const rows = (await q).rows;
         tm.resume(); const down = NOW() - td;
         send(res, 200, processRows(rows, UNITS));
-        record(ROLE, tm.stop()); return record('down:db', down);
+        const tot = tm.stop(); record(ROLE, tot); record('pre:' + ROLE, pre); record('post:' + ROLE, tot - pre);
+        return record('down:db', down);
       }
       send(res, 404, '{}');
     } catch (e) { send(res, 500, JSON.stringify({ error: String(e) })); }

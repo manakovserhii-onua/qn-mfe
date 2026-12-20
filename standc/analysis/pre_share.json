@@ -1,0 +1,30 @@
+{
+ "_comment": "N2b: share of the main-thread work of a request done BEFORE the downstream call (the rest waits in the event-loop queue again after the response). Measured on the cloud test run of stand C without Docker (scripts/local_test.sh, M=200, 20.12.2026): pre = handler segment up to the downstream call; untimed = main-thread CPU per request minus the timed handler segments (HTTP parsing of the request, parsing of the downstream response). low = pre/main; mid = (pre + untimed/2)/main; high = (pre + untimed)/main.",
+ "stations": {
+  "gateway": {
+   "low": 0.0235,
+   "mid": 0.1084,
+   "high": 0.1933
+  },
+  "profile": {
+   "low": 0.004,
+   "mid": 0.0842,
+   "high": 0.1644
+  },
+  "schedule": {
+   "low": 0.0023,
+   "mid": 0.0023,
+   "high": 0.0023
+  },
+  "grades": {
+   "low": 0.0017,
+   "mid": 0.0226,
+   "high": 0.0436
+  },
+  "electives": {
+   "low": 0.0011,
+   "mid": 0.0389,
+   "high": 0.0767
+  }
+ }
+}

@@ -10,7 +10,8 @@ Variants (model calibrated at the lowest load of config A, as in N2):
                   the container CPU demands (a CPU quota limits all threads of the container);
   N2b-realised  - as N2b, but with the main-thread demands realised at the same level;
   N2b-realised-ELU - as N2b, but with the effective service demands realised at the same level (busy time of the
-                  event loops, which includes throttling by the CPU quota): the error of the method alone.
+                  event loops, which includes throttling by the CPU quota): the error of the method alone;
+  N2-realised-ELU - the N2 method with the same effective demands (the same comparison for the N2 method).
 Usage: python3 standc/analysis/analyze_c2.py [campaign folder, default standc/results_20261219]"""
 import glob, json, os, sys
 import pandas as pd
@@ -122,6 +123,7 @@ for (tag, arch), g in meas.groupby(['cfg', 'arch']):
         Dcr = qm.station_demands(qm.load(model_cfg(tag, 'cpu'), arch=arch, demand_scale={k: no_bg(row, k, 'cpu') / base_cpu[k] for k in STATIONS}))
         se = {k: (max(0.0, row['Delu_' + k] - IDLE_MAIN[k] / row['X']) if k != 'db' else no_bg(row, k, 'cpu')) / (base_main[k] if k != 'db' else base_cpu[k]) for k in STATIONS}
         for name, kw, mdl in (('N2b-realised-ELU', dict(cs2=cs2, sched=SCHED, bound_demands=Dcr), qm.load(model_cfg(tag, 'main'), arch=arch, demand_scale=se)),
+                              ('N2-realised-ELU', {}, qm.load(model_cfg(tag, 'main'), arch=arch, demand_scale=se)),
                               ('N2-realised', {}, qm.load(model_cfg(tag, 'cpu'), arch=arch, demand_scale={k: row['Dcpu_' + k] / base_cpu[k] for k in STATIONS})),
                               ('N2b-realised', dict(cs2=cs2, sched=SCHED, bound_demands=Dcr), qm.load(model_cfg(tag, 'main'), arch=arch, demand_scale=sm))):
             ser = qm.solve(mdl, N, 'fjs', **kw)['series']
