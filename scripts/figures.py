@@ -80,7 +80,7 @@ grays = ['0.0', '0.25', '0.45', '0.6', '0.75', '0.3', '0.5']
 mks = ['o', 's', '^', 'v', 'D', 'x', '+']
 for i, st in enumerate(['electives', 'edge', 'grades', 'db', 'schedule', 'gateway', 'profile']):
     axs[1].plot(ua.index, ua['U_' + st], marker=mks[i], color=grays[i], ms=3.5, mfc='white', label=T['st'][st])
-axs[1].set_xlabel(T['N']); axs[1].set_ylabel(T['U']); axs[1].set_ylim(0, 1.32); axs[1].set_yticks([0, 0.2, 0.4, 0.6, 0.8, 1.0]); axs[1].legend(ncol=4, loc='upper center', fontsize=6.5, columnspacing=0.8, handlelength=1.6)
+axs[1].set_xlabel(T['N']); axs[1].set_ylabel(T['U']); axs[1].set_ylim(0, 1.5); axs[1].set_yticks([0, 0.2, 0.4, 0.6, 0.8, 1.0]); axs[1].legend(ncol=3, loc='upper left', fontsize=6.5, columnspacing=0.8, handlelength=1.6, borderaxespad=0.3)
 axs[1].grid(alpha=0.3, lw=0.4)
 sub(axs[1], 'б – завантаження станцій (конфігурація A)' if L == 'uk' else 'b – station utilization (config. A)')
 save(fig, 'fig3_X_U')
@@ -96,14 +96,14 @@ try:
     axs[0].plot(mm.N, mm.X, 'o', mfc='white', mec='black', ms=4, label=f"{T['mfe']}, {T['mon_meas']}")
     sb = pd.read_csv('results/whatif_monoB_sim.csv')
     axs[0].plot(sb.N, sb.X, 's', color='0.3', mfc='none', ms=5, label=f"{T['mono']}, {T['sim_s']}")
-    axs[0].set_xlabel(T['N']); axs[0].set_ylabel(T['X']); axs[0].legend(loc='upper left'); sub(axs[0], T['w1'])
+    axs[0].set_xlabel(T['N']); axs[0].set_ylabel(T['X']); axs[0].set_ylim(0, 66); axs[0].legend(loc='upper left', fontsize=6.5, handlelength=1.5, labelspacing=0.3); sub(axs[0], T['w1'])
     axs[0].grid(alpha=0.3, lw=0.4); axs[0].set_xlim(0, 145)
     for arch, ls, mk in (('mfe', '-', 'o'), ('mono', '--', 's')):
         p = w2[w2.arch == arch]
-        axs[1].plot(p.rtt, p.R, color='black', ls=ls, label=T[arch])
+        axs[1].plot(p.rtt, p.R, color='black', ls=ls, label=f"{T[arch]}, M3")
         q = p.dropna(subset=['R_sim'])
         axs[1].plot(q.rtt, q.R_sim, mk, color='0.3', mfc='none', ms=5, label=f"{T[arch]}, {T['sim_s']}")
-    axs[1].set_xlabel(T['rtt']); axs[1].set_ylabel(T['R']); axs[1].legend(); sub(axs[1], T['w2'])
+    axs[1].set_xlabel(T['rtt']); axs[1].set_ylabel(T['R']); axs[1].set_ylim(80, 1000); axs[1].legend(loc='upper left', fontsize=6.5, handlelength=1.5, labelspacing=0.3); sub(axs[1], T['w2'])
     axs[1].grid(alpha=0.3, lw=0.4)
     save(fig, 'fig4_whatif')
 except FileNotFoundError:

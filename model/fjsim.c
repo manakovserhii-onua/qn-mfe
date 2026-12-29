@@ -155,8 +155,8 @@ int main(int argc, char **argv) {
     /* E[max] of independent branches with the empirical marginals: int (1 - prod F_b) */
     double Ei = 0; double *F = calloc(B, sizeof(double));
     for (long h = 0; h < HN; h++) { double p = 1; for (int a = 0; a < B; a++) { F[a] += hist[(size_t)a * HN + h] / cnt; p *= F[a]; } Ei += (1 - p) * HB; }
-    /* bin midpoint correction: values are spread inside bins; shift by -HB/2 */
-    printf("],\"Efork_indep\":%.6f", Ei - HB / 2);
+    /* bin midpoint correction: F is evaluated at the right edges of the bins, so the sum is too small by HB/2 */
+    printf("],\"Efork_indep\":%.6f", Ei + HB / 2);
   }
   printf("}\n");
   return 0;

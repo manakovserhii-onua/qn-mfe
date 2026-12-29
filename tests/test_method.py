@@ -72,3 +72,15 @@ def test_explicit_sibling_correction_close_to_fixed_point():
     assert tr == []
     for N in (1, 50, 110, 140):
         assert abs(a['series'][N][1] / b['series'][N][1] - 1) < 0.01
+
+
+def test_fjsim_efork_indep_single_branch(tmp_path):
+    # one branch: the expected maximum of "independent branches" is the mean branch duration itself,
+    # so the histogram-based Efork_indep must reproduce Efork (checks the bin midpoint correction)
+    cfg = {'think_time_ms': 100.0, 'client_rtt_ms': 0.0,
+           'stations': {'a': {'servers': 1}, 'b': {'servers': 1}},
+           'architectures': {'mfe': {'sequential': [{'chain': [['a', 2.0]]}],
+                                     'parallel': [{'name': 'x', 'requests': [{'name': 'r', 'chain': [['b', 8.0]]}]}]}}}
+    p = tmp_path / 'cfg.json'; p.write_text(json.dumps(cfg))
+    r = fjsim.simulate(str(p), 5, T=2e7, warm=1e5, seed=5)
+    assert abs(r['Efork_indep'] - r['Efork']) < 0.005
